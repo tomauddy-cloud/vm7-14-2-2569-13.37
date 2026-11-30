@@ -3800,7 +3800,33 @@ const RECORD_CACHE_KEY = 'animalSurveyCache_v1';
 
 /* ---------- เปลี่ยนหน้า ---------- */
 
+/* ===== กล่องวินิจฉัยชั่วคราว (r15) เอาออกในเวอร์ชันถัดไป ===== */
+function diagTrace(msg, sticky) {
+    try {
+        var b = document.getElementById('diagToast');
+        if (!b) {
+            b = document.createElement('div');
+            b.id = 'diagToast';
+            b.setAttribute('style', 'position:fixed;left:8px;right:8px;bottom:8px;z-index:100000;background:#111827;color:#fff;font-size:13px;padding:10px 12px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.4)');
+            b.onclick = function() { this.style.display = 'none'; };
+            document.body.appendChild(b);
+        }
+        var tt = '';
+        try { tt = new Date().toLocaleTimeString('th-TH'); } catch (e) {}
+        b.style.display = 'block';
+        b.textContent = tt + ' ' + msg + ' (แตะเพื่อปิด)';
+        if (!sticky) {
+            try { clearTimeout(window.__diagT); } catch (e) {}
+            window.__diagT = setTimeout(function() { try { b.style.display = 'none'; } catch (e) {} }, 3500);
+        }
+    } catch (e) {}
+}
+window.addEventListener('error', function(ev) {
+    try { diagTrace('ERROR: ' + String((ev && ev.message) || ev).slice(0, 220), true); } catch (e) {}
+});
+
 function showPage(name) {
+    try { diagTrace('showPage → ' + name); } catch (e) {}
     ['centerPage', 'formPage', 'searchPage', 'statsPage', 'vaccinePage', 'adminPage', 'approvePage', 'mapPage', 'chartsPage', 'rabiesPage'].forEach(function(id) {
         const el = document.getElementById(id);
         if (!el) return;
