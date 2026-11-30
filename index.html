@@ -5371,7 +5371,7 @@ window.loadMyRequests = async function(){
 try{
   var _showPage = window.showPage;
   window.showPage = function(name){
-    ['centerPage','formPage','searchPage','statsPage','vaccinePage','adminPage','approvePage','mapPage','chartsPage'].forEach(function(id){
+    ['centerPage','formPage','searchPage','statsPage','vaccinePage','adminPage','approvePage','mapPage','chartsPage','rabiesPage'].forEach(function(id){
       var el = document.getElementById(id);
       if(!el) return;
       if(id === name){ el.classList.remove('page-hidden'); el.classList.add('page-visible'); }
