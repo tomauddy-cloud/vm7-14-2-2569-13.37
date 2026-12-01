@@ -1,4 +1,87 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style id="demoModeCss">
+#demoBar{position:sticky;top:0;z-index:99999;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;background:#1d2b70;color:#fff;font:600 14px system-ui;padding:9px 12px;border-radius:0 0 12px 12px}
+#demoBar button{border:0;border-radius:8px;padding:7px 12px;font:700 13px system-ui;cursor:pointer}
+#demoBar .on{background:#e3a72f;color:#1d2b70}
+#demoBar .off{background:#fff;color:#1d2b70}
+#demoBar small{font-weight:400;opacity:.85}
+</style>
+<div id="demoBar">🟢 <b>ระบบจริง</b> <small>— เชื่อม GAS + ชีตจริงทุกคำสั่ง</small> <button id="demoToggle" class="on">ใช้ข้อมูลจริง</button> <button id="demoUrlBtn" class="off" title="วาง Web app URL ใหม่จาก Apps Script">🔗 ตั้ง URL</button> <button id="demoHome" class="off">⌂ หน้าแรก</button></div>
+
+<script id="demoHarness">
+(function(){
+  var REAL = !/[?&]demo=1/.test(location.search);
+  window.__DEMO = !REAL;
+  function paint(){
+    var b = document.getElementById('demoToggle');
+    if(!b) return;
+    if(window.__DEMO){ b.textContent='ใช้ข้อมูลจริง'; b.className='on'; }
+    else { b.textContent='ไปโหมดตัวอย่าง'; b.className='off'; }
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    paint();
+    var t=document.getElementById('demoToggle');
+    if(t) t.onclick=function(){
+      if(window.__DEMO){ location.href=location.pathname; } else { location.search='?demo=1'; }
+    };
+    var u=document.getElementById('demoUrlBtn');
+    if(u) u.onclick=function(){
+      var cur=''; try{ cur=localStorage.getItem('animalSurveyGAS_URL')||''; }catch(e){}
+      var v=prompt('วาง Web app URL ใหม่ (Deploy → Manage deployments → Web app URL)\nเว้นว่าง = ใช้ค่าเดิมในโค้ด', cur||'https://script.google.com/macros/s/AKfycbyBY-sXExgU2a1biC-twCwTsFhKXL2bZ5nI_7rHln_Yxfiel4AtpIElaCb407COEHcv/exec');
+      if(v===null) return;
+      try{ if(!v.trim()){ localStorage.removeItem('animalSurveyGAS_URL'); } else { localStorage.setItem('animalSurveyGAS_URL', v.trim()); } }catch(e){}
+      location.reload();
+    };
+    var h=document.getElementById('demoHome');
+    if(h) h.onclick=function(){ try{ backToCenter(); window.scrollTo(0,0);}catch(e){ location.hash=''; } };
+    // ซ่อมจุดที่ frontend ลืม: กล่องรายการแจ้งเหตุ
+    try{
+      if(!document.getElementById('rabiesList')){
+        var msg=document.getElementById('rabiesMsg');
+        var d=document.createElement('div'); d.id='rabiesList';
+        if(msg&&msg.parentNode) msg.parentNode.insertBefore(d, msg.nextSibling);
+      }
+    }catch(e){}
+  });
+  // ดัก fetch ไป GAS ในโหมดตัวอย่าง แล้วตอบ mock กลับทันที
+  try{
+    var savedGAS = localStorage.getItem('animalSurveyGAS_URL') || '';
+    if(savedGAS && /^https:\/\/script\.google\.com\/macros\//.test(savedGAS)){
+      var _nativeFetch = window.fetch.bind(window);
+      var _rawForMock = _nativeFetch;
+    }
+  }catch(e){}
+  var rawFetch = window.fetch.bind(window);
+  window.fetch = function(url, opt){
+    try{
+      try{
+        var ov = localStorage.getItem('animalSurveyGAS_URL') || '';
+        if(ov && /^https:\/\/script\.google\.com\/macros\//.test(ov) && String((url&&url.url)||url||'').indexOf('script.google.com/macros')>=0){
+          url = ov; if(url&&url.url){ try{ url = ov; }catch(e){} }
+        }
+      }catch(e){}
+      var s = String((url&&url.url)||url||'');
+      if(window.__DEMO && s.indexOf('script.google.com/macros')>=0){
+        var body={};
+        try{ body=JSON.parse((opt&&opt.body)||'{}'); }catch(e){}
+        var a=body.action||'';
+        var mock={status:'success',message:'(โหมดตัวอย่าง) ไม่ได้ส่งข้อมูลจริง'};
+        if(a==='getHouse') mock={status:'success',found:false,record:null,message:{found:false}};
+        else if(a==='getSurveyorStats') mock={status:'success',message:{totalHouses:0,totalAnimals:0,byType:{},houses:[]}};
+        else if(a==='getVaccineDue') mock={status:'success',message:{items:[],counts:{overdue:0,due7:0,due30:0,upcoming:0,total:0},boosterDays:365}};
+        else if(a==='listPending') mock={status:'success',message:{items:[]}};
+        else if(a==='getMyEditRequests') mock={status:'success',message:{items:[]}};
+        else if(a==='listAdminRequests') mock={status:'success',message:{items:[]}};
+        else if(a==='logVisit'||a==='heartbeat') mock={status:'success',message:{total:1234,today:56,online:7}};
+        else if(!a||a==='updateHouse') mock={status:'success',message:'(โหมดตัวอย่าง) บันทึกจำลองสำเร็จ — ขณะนี้อยู่โหมดตัวอย่าง'};
+        return Promise.resolve(new Response(JSON.stringify(mock),{status:200,headers:{'Content-Type':'application/json'}}));
+      }
+    }catch(e){}
+    return rawFetch(url, opt);
+  };
+})();
+</script>
+
 <style>
 
 
@@ -901,7 +984,19 @@ button { min-height: 42px; touch-action: manipulation; }
     id="otherAnimalQty"
     min="1">
 
-</div>
+
+ <div id="otherPetPhotoWrap" style="margin-top:10px">
+ <label>รูปภาพสัตว์เลี้ยง <span style="color:#5d6785;font-weight:400">(มีหรือไม่มีก็ได้ — ไม่บังคับ)</span></label>
+ <img id="otherPetPhotoPreview" class="photo-preview" alt="preview">
+ <div id="otherPetPhotoChoice" class="photo-mode-box" hidden>
+ <div class="pm-title">📷 รูปสัตว์อื่นๆ</div>
+ <label class="pm-opt"><input type="radio" name="otherPetPhotoMode" value="old" checked> ใช้รูปเดิม</label>
+ <label class="pm-opt"><input type="radio" name="otherPetPhotoMode" value="new"> อัปโหลดรูปใหม่</label>
+ </div>
+ <input type="file" id="otherPetPhoto" accept="image/*">
+ <p class="house-map-help" style="margin:6px 0 0">📷 ถ่ายรูปใหม่ หรือเลือกจากคลังภาพก็ได้ (ไม่บังคับ — ต่างจากสุนัข/แมวมีเจ้าของที่ต้องมีรูป)</p>
+ </div>
+ </div>
 
 <div id="petQtyBox">
 
@@ -1394,6 +1489,33 @@ button { min-height: 42px; touch-action: manipulation; }
 <span id="rabiesFailText">รายการถูกเก็บในกล่องขาออกแล้ว กรุณาไปกดส่งต่อที่กล่องขาออก</span>
 <button type="button" onclick="openSearch('outbox')">📥 ไปส่งต่อที่กล่องขาออก</button>
 </div>
+<section class="search-panel" aria-label="ตรวจสอบสถานะการแจ้ง">
+<h3>🔍 ตรวจสอบสถานะการแจ้งของฉัน</h3>
+<p class="house-map-help">กรอกเบอร์โทรศัพท์ที่ใช้แจ้งเหตุ แล้วกดตรวจสอบ (ดูได้ทั้งรายการในเครื่องนี้และที่ส่งถึงศูนย์แล้ว)</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<input id="rabiesCheckPhone" inputmode="tel" maxlength="10" placeholder="เช่น 0812345678" style="flex:1;min-width:170px;margin-top:0">
+<button type="button" class="mini-button primary" onclick="checkRabiesStatus()">ตรวจสอบ</button>
+</div>
+<p id="rabiesCheckMsg" class="house-map-message"></p>
+<div id="rabiesCheckList" class="search-results"></div>
+<details id="rabiesAdminBox" style="margin-top:12px">
+<summary style="cursor:pointer;font-weight:700;color:var(--brand-deep)">🛡️ แอดมิน: ดูและจัดการเรื่องแจ้งทั้งหมด</summary>
+<div class="admin-bar" style="margin-top:8px">
+<input id="rabiesAdminEmail" type="email" placeholder="อีเมลแอดมิน" style="flex:2;min-width:170px" autocomplete="username">
+<input id="rabiesAdminPass" type="password" placeholder="รหัสแอดมิน" style="flex:1;min-width:140px" autocomplete="current-password">
+<button type="button" onclick="loadRabiesAdmin()">โหลดรายการ</button>
+<select id="rabiesAdminFilter" onchange="filterRabiesAdmin()" style="flex:1;min-width:150px">
+<option value="">ทุกสถานะ</option>
+<option>รอตรวจสอบ</option>
+<option>กำลังดำเนินการ</option>
+<option>ดำเนินการแล้ว</option>
+<option>ข้อมูลไม่เพียงพอ</option>
+</select>
+</div>
+<p id="rabiesAdminMsg" class="house-map-message"></p>
+<div id="rabiesAdminList" class="search-results"></div>
+</details>
+</section>
 </main>
 </div>
 
@@ -1423,7 +1545,7 @@ document.getElementById('recorderRole').addEventListener('change', function() {
 ===================================================== */
 
 const GAS_URL =
-"https://script.google.com/macros/s/AKfycbzEZQUqoJeLUkO3xSS5AVNWLqsEwbf3YtwiehFqDDuzFNr6b_BHDG4voE84tXyXIoRA/exec";
+"https://script.google.com/macros/s/AKfycbyBY-sXExgU2a1biC-twCwTsFhKXL2bZ5nI_7rHln_Yxfiel4AtpIElaCb407COEHcv/exec";
 
 /* =====================================================
    รายชื่อชุมชน
@@ -2662,6 +2784,39 @@ animalType.addEventListener(
         }
     }
 );
+/* ---------- รูปสัตว์อื่นๆ (ไม่บังคับ มีหรือไม่มีก็ได้) ---------- */
+(function(){
+  var inp = document.getElementById('otherPetPhoto');
+  var prev = document.getElementById('otherPetPhotoPreview');
+  if(inp && prev) inp.addEventListener('change', function(){
+    var f = this.files[0]; if(!f) return;
+    if(!f.type.startsWith('image/')){ alert('กรุณาเลือกไฟล์รูปภาพเท่านั้น'); this.value=''; return; }
+    var rd = new FileReader();
+    rd.onload = function(e){ prev.src = e.target.result; prev.style.display = 'block'; };
+    rd.readAsDataURL(f);
+  });
+  document.addEventListener('change', function(e){
+    if(e.target && e.target.name === 'otherPetPhotoMode'){
+      var m = document.querySelector('input[name="otherPetPhotoMode"]:checked');
+      var mode = m ? m.value : 'new';
+      var fi = document.getElementById('otherPetPhoto');
+      if(!fi) return;
+      if(mode === 'old'){ fi.value=''; fi.style.display='none'; fi.required=false; }
+      else { fi.style.display=''; fi.required=false; }
+    }
+  });
+})();
+function refreshOtherPetPhotoMode(){
+  var box = document.getElementById('otherPetPhotoChoice');
+  var inp = document.getElementById('otherPetPhoto');
+  if(!box || !inp) return;
+  var hasOld = !!(window.__surveyEdit && window.__surveyEdit.existingPhotos && window.__surveyEdit.existingPhotos.pets && window.__surveyEdit.existingPhotos.pets[0]);
+  box.hidden = !hasOld;
+  if(!hasOld){ inp.style.display=''; return; }
+  var sel = document.querySelector('input[name="otherPetPhotoMode"]:checked');
+  var mode = sel ? sel.value : 'old';
+  if(mode === 'old'){ inp.value=''; inp.style.display='none'; } else { inp.style.display=''; }
+}
 
 
 /* =====================================================
@@ -3267,8 +3422,19 @@ document
                 });
             }
         );
-
-
+        /* ===============================
+           สัตว์อื่นๆ: แนบเป็น 1 รายการ (รูปไม่บังคับ)
+        =============================== */
+        if (type === 'อื่นๆโปรดระบุ') {
+            pets.push({
+                no: 1,
+                name: (document.getElementById('otherAnimalType').value || '').trim(),
+                gender: '', ageYear: '', ageMonth: '', color: '',
+                sterilization: '', contraceptiveDate: '', contraceptiveVet: '',
+                rabies: '', rabiesDate: '', rabiesVet: '',
+                raisingStyle: '', raisingLocation: ''
+            });
+        }
         /* ===============================
            อ่านรูปเจ้าของ (โหมดแก้ไขเลือกเก่า = ส่งว่างให้ใช้รูปเดิม)
         =============================== */
@@ -3299,7 +3465,9 @@ document
             i++
         ) {
 
-            var __pm = petCards[i].querySelector('.petPhotoMode:checked');
+            var __card = petCards[i];
+            if (!__card) continue;
+            var __pm = __card.querySelector('.petPhotoMode:checked');
             var __pmVal = (__pm && window.__surveyEdit) ? __pm.value : 'new';
             if (__pmVal === 'old') {
                 pets[i].petPhotoBase64 = '';
@@ -3319,6 +3487,21 @@ document
                     await compressImage(
                         file
                     );
+            }
+        }
+
+        /* รูปสัตว์อื่นๆ (ไม่บังคับ — ไม่มีไฟล์ก็ส่งว่างได้) */
+        if (type === 'อื่นๆโปรดระบุ' && pets.length) {
+            var __opmEl = window.__surveyEdit ? document.querySelector('input[name="otherPetPhotoMode"]:checked') : null;
+            var __opm = __opmEl ? __opmEl.value : 'new';
+            if (__opm === 'old') {
+                pets[0].petPhotoBase64 = '';
+                pets[0].useOldPhoto = true;
+            } else {
+                var __opf = document.getElementById('otherPetPhoto').files[0];
+                if (__opf) {
+                    pets[0].petPhotoBase64 = await compressImage(__opf);
+                }
             }
         }
 
@@ -4308,6 +4491,167 @@ function loadRabiesList() {
     catch (e) { return []; }
 }
 
+function saveRabiesLocal(rec){
+    try{
+        var l = loadRabiesList();
+        l.push(rec);
+        localStorage.setItem(RABIES_KEY, JSON.stringify(l.slice(-50)));
+    }catch(e){}
+}
+function rabiesDigits(s){ return String(s||'').replace(/[^0-9]/g,''); }
+function rabiesStatusPill(st, sent){
+    if(st) return '<span class="vax-pill vax-upcoming">✅ ' + escapeHtml(st) + '</span>';
+    if(sent) return '<span class="vax-pill vax-due30">📨 ส่งถึงศูนย์แล้ว (รอเจ้าหน้าที่ตรวจสอบ)</span>';
+    return '<span class="vax-pill vax-due7">📥 อยู่ในกล่องขาออก (รอส่ง)</span>';
+}
+function rabiesFmtDate(iso){
+    try{
+        var d = new Date(iso);
+        if(isNaN(d.getTime())) return '';
+        var dd=('0'+d.getDate()).slice(-2), mm=('0'+(d.getMonth()+1)).slice(-2), yy=d.getFullYear()+543;
+        return dd+'/'+mm+'/'+yy;
+    }catch(e){ return ''; }
+}
+async function checkRabiesStatus(){
+    var phoneEl = document.getElementById('rabiesCheckPhone');
+    var msgEl = document.getElementById('rabiesCheckMsg');
+    var box = document.getElementById('rabiesCheckList');
+    var phone = phoneEl ? rabiesDigits(phoneEl.value) : '';
+    if(!box) return;
+    if(phone.length < 9){ if(msgEl) msgEl.textContent='กรุณากรอกเบอร์โทรให้ครบ'; box.innerHTML=''; return; }
+    if(msgEl) msgEl.textContent='กำลังตรวจสอบ…';
+    box.innerHTML='';
+    var serverItems = null;
+    try{
+        var rs = await fetch(GAS_URL, {method:'POST', body: JSON.stringify({action:'getRabiesReports', phone: phone})});
+        var rj = JSON.parse(await rs.text());
+        if(rj && rj.status==='success' && rj.message && Array.isArray(rj.message.items)) serverItems = rj.message.items;
+    }catch(e){ serverItems = null; }
+    var local = loadRabiesList().filter(function(r){ return rabiesDigits(r.phone)===phone; });
+    var outbox = [];
+    try{
+        var ob = JSON.parse(localStorage.getItem('animalSurveyOutbox_v1')||'[]');
+        outbox = ob.filter(function(o){ return o && o.payload && o.payload.action==='reportRabies' && rabiesDigits(o.payload.phone)===phone; }).map(function(o){ return o.payload; });
+    }catch(e){}
+    var htmlOut = '';
+    if(serverItems && serverItems.length){
+        if(msgEl) msgEl.textContent='พบ '+serverItems.length+' รายการจากศูนย์';
+        serverItems.forEach(function(s){
+            htmlOut += '<div class="rabies-item"><div><b>🐾 '+escapeHtml(s.animal||'สุนัข')+'</b> · '+escapeHtml(rabiesFmtDate(s.timestamp)||s.date||'')+'</div>'
+              + '<div style="color:#5d6785">📍 '+escapeHtml([s.place,s.community].filter(Boolean).join(' · ')||'-')+'</div>'
+              + (s.symptoms?'<div>อาการ: '+escapeHtml(s.symptoms)+'</div>':'')
+              + '<div style="margin-top:4px">สถานะ: '+rabiesStatusPill(s.status, true)+'</div></div>';
+        });
+    }
+    var pend = serverItems ? [] : outbox;
+    var localOnly = local.filter(function(r){ return !r.sent; });
+    localOnly.concat(pend).forEach(function(r){
+        htmlOut += '<div class="rabies-item"><div><b>🐾 '+escapeHtml(r.animal||'สุนัข')+'</b> · '+escapeHtml(rabiesFmtDate(r.at)||'')+'</div>'
+          + '<div style="color:#5d6785">📍 '+escapeHtml([r.place,r.community].filter(Boolean).join(' · ')||'-')+'</div>'
+          + ((r.symptoms&&r.symptoms.length)?'<div>อาการ: '+escapeHtml(r.symptoms.join(', '))+'</div>':'')
+          + '<div style="margin-top:4px">สถานะ: '+rabiesStatusPill('', false)+'</div></div>';
+    });
+    var sentLocal = local.filter(function(r){ return r.sent; });
+    if(!serverItems && sentLocal.length){
+        sentLocal.slice().reverse().forEach(function(r){
+            htmlOut += '<div class="rabies-item"><div><b>🐾 '+escapeHtml(r.animal||'สุนัข')+'</b> · '+escapeHtml(rabiesFmtDate(r.at)||'')+'</div>'
+              + '<div style="color:#5d6785">📍 '+escapeHtml([r.place,r.community].filter(Boolean).join(' · ')||'-')+'</div>'
+              + '<div style="margin-top:4px">สถานะ: '+rabiesStatusPill('', true)+'</div></div>';
+        });
+    }
+    if(!htmlOut){
+        box.innerHTML = '<p class="house-map-help">ไม่พบรายการแจ้งของเบอร์นี้ในเครื่องนี้ (ถ้าเคยแจ้งจากเครื่องอื่น ต้องอัปเดตโค้ดหลังบ้านก่อนถึงจะค้นจากศูนย์ได้)</p>';
+        if(msgEl && !serverItems) msgEl.textContent='ยังไม่พบรายการ — จะค้นจากศูนย์ได้หลังอัปเดตโค้ด GAS';
+    } else {
+        box.innerHTML = htmlOut;
+        if(msgEl && !serverItems) msgEl.textContent='แสดง '+(local.length+outbox.length)+' รายการในเครื่องนี้ (สถานะจากศูนย์จะดูได้หลังอัปเดตโค้ด GAS)';
+    }
+}
+function rabiesAdminCreds(){
+    var emBox = document.getElementById('rabiesAdminEmail');
+    var psBox = document.getElementById('rabiesAdminPass');
+    try{
+        if(emBox && !emBox.value) emBox.value = sessionStorage.getItem('animalSurveyAdminEmail') || '';
+        if(psBox && !psBox.value) psBox.value = sessionStorage.getItem('animalSurveyAdminCode') || '';
+    }catch(e){}
+    var em = emBox ? emBox.value.trim() : '';
+    var ps = psBox ? psBox.value : '';
+    if(!em || !ps) return null;
+    try{ sessionStorage.setItem('animalSurveyAdminEmail', em); sessionStorage.setItem('animalSurveyAdminCode', ps); }catch(e){}
+    return {email: em, pass: ps};
+}
+function rabiesAdminMsg(t){ var m=document.getElementById('rabiesAdminMsg'); if(m) m.textContent=t; }
+async function loadRabiesAdmin(){
+    var box = document.getElementById('rabiesAdminList');
+    var a = rabiesAdminCreds();
+    if(!a){ rabiesAdminMsg('กรุณากรอกอีเมลและรหัสแอดมินก่อน'); return; }
+    rabiesAdminMsg('กำลังโหลดรายการจากศูนย์…');
+    if(box) box.innerHTML='';
+    try{
+        var rs = await fetch(GAS_URL, {method:'POST', body: JSON.stringify({action:'listRabiesReports', adminEmail:a.email, passcode:a.pass, limit:200})});
+        var rj = JSON.parse(await rs.text());
+        var d = (rj && rj.message && typeof rj.message==='object') ? rj.message : null;
+        if(!rj || rj.status!=='success' || !d || !Array.isArray(d.items)){
+            var raw = (rj && rj.message) ? (typeof rj.message==='string'? rj.message : 'ไม่ทราบสาเหตุ') : 'เชื่อมต่อไม่ได้';
+            rabiesAdminMsg('โหลดไม่สำเร็จ: '+raw+' (ต้องอัปเดตโค้ด GAS ก่อน)');
+            return;
+        }
+        window.__rabiesAdminItems = d.items;
+        renderRabiesAdminList();
+        rabiesAdminMsg(d.items.length ? ('พบ '+d.items.length+' เรื่องแจ้ง') : 'ยังไม่มีเรื่องแจ้งในระบบ');
+    }catch(e){ rabiesAdminMsg('เชื่อมต่อไม่ได้'); }
+}
+function renderRabiesAdminList(){
+    var box = document.getElementById('rabiesAdminList');
+    if(!box) return;
+    var items = window.__rabiesAdminItems || [];
+    var f = document.getElementById('rabiesAdminFilter');
+    var fv = f ? f.value : '';
+    var shown = items.filter(function(s){ return !fv || String(s.status||'รอตรวจสอบ')===fv; });
+    if(!shown.length){ box.innerHTML = '<p class="house-map-help">ไม่มีรายการตามเงื่อนไข</p>'; return; }
+    box.innerHTML = shown.map(function(s){
+        var rn = Number(s.rowNo)||0;
+        var st = String(s.status||'รอตรวจสอบ');
+        var opts = ['รอตรวจสอบ','กำลังดำเนินการ','ดำเนินการแล้ว','ข้อมูลไม่เพียงพอ'].map(function(o){
+            return '<option value="'+o+'"'+(o===st?' selected':'')+'>'+o+'</option>';
+        }).join('');
+        var links = [];
+        if(s.photoUrl) links.push('<a href="'+escapeHtml(s.photoUrl)+'" target="_blank" rel="noopener">📷 ดูรูป</a>');
+        if(s.lat && s.lng) links.push('<a href="https://www.google.com/maps?q='+encodeURIComponent(s.lat+','+s.lng)+'" target="_blank" rel="noopener">📍 พิกัด</a>');
+        if(s.phone) links.push('<a href="tel:'+escapeHtml(String(s.phone).replace(/[^0-9+]/g,''))+'">📞 '+escapeHtml(s.phone)+'</a>');
+        return '<div class="rabies-item" data-status="'+escapeHtml(st)+'">'
+          + '<div><b>🐾 '+escapeHtml(s.animal||'สุนัข')+'</b> · '+escapeHtml(rabiesFmtDate(s.timestamp)||'')+' · '+escapeHtml(s.name||'-')+'</div>'
+          + '<div style="color:#5d6785">📍 '+escapeHtml([s.place,s.community,s.center].filter(Boolean).join(' · ')||'-')+'</div>'
+          + (s.symptoms?'<div>อาการ: '+escapeHtml(s.symptoms)+'</div>':'')
+          + (s.note?'<div>เพิ่มเติม: '+escapeHtml(s.note)+'</div>':'')
+          + (links.length?'<div>'+links.join(' · ')+'</div>':'')
+          + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">'
+          + '<select id="rabiesSt_'+rn+'" style="flex:1;min-width:150px;margin-top:0">'+opts+'</select>'
+          + '<button type="button" class="mini-button primary" onclick="saveRabiesStatus('+rn+')">บันทึกสถานะ</button>'
+          + '</div></div>';
+    }).join('');
+}
+function filterRabiesAdmin(){ renderRabiesAdminList(); }
+async function saveRabiesStatus(rowNo){
+    var a = rabiesAdminCreds();
+    if(!a){ rabiesAdminMsg('กรุณากรอกอีเมลและรหัสแอดมินก่อน'); return; }
+    var sel = document.getElementById('rabiesSt_'+rowNo);
+    var st = sel ? sel.value : '';
+    if(!st) return;
+    rabiesAdminMsg('กำลังบันทึกสถานะแถวที่ '+rowNo+'…');
+    try{
+        var rs = await fetch(GAS_URL, {method:'POST', body: JSON.stringify({action:'updateRabiesStatus', adminEmail:a.email, passcode:a.pass, rowNo:rowNo, status:st})});
+        var rj = JSON.parse(await rs.text());
+        if(rj && rj.status==='success'){
+            rabiesAdminMsg('✅ บันทึกแล้ว');
+            var items = window.__rabiesAdminItems||[];
+            for(var k=0;k<items.length;k++){ if(Number(items[k].rowNo)===Number(rowNo)) items[k].status=st; }
+            renderRabiesAdminList();
+        } else {
+            rabiesAdminMsg('❌ '+(rj&&rj.message?rj.message:'บันทึกไม่สำเร็จ'));
+        }
+    }catch(e){ rabiesAdminMsg('เชื่อมต่อไม่ได้'); }
+}
 function renderRabiesList() {
     var box = document.getElementById('rabiesList');
     if (!box) return;
@@ -4382,6 +4726,7 @@ async function submitRabies() {
         lng: rabiesLatLng ? rabiesLatLng.lng : null,
         at: new Date().toISOString(), sent: false
     };
+    var __rabiesSent = false;
     /* รูปถ่าย (บีบอัดก่อนส่ง ไม่เก็บลงเครื่อง) */
     var photoBase64 = '';
     try {
@@ -4399,6 +4744,7 @@ async function submitRabies() {
         var res = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(payload) });
         var out = JSON.parse(await res.text());
         if (out && out.status === 'success') {
+            __rabiesSent = true;
             rabiesMsg('ส่งแจ้งเหตุด่วนแล้ว ✅ เจ้าหน้าที่จะเข้าตรวจสอบตามพิกัด');
         } else {
             var q1 = queueOfflineRecord(payload);
@@ -4427,6 +4773,7 @@ async function submitRabies() {
             rabiesShowFail('เชื่อมต่อไม่ได้และที่เก็บในเครื่องเต็ม — ลองถอดรูปแล้วกดส่งใหม่อีกครั้ง');
         }
     }
+    try{ rec.sent = (__rabiesSent === true); saveRabiesLocal(rec); var __cp = document.getElementById('rabiesCheckPhone'); if(__cp && !__cp.value) __cp.value = phone; }catch(__e){}
     renderRabiesList();
 }
 
@@ -4595,6 +4942,7 @@ function resetSurveyFormForNew() {
     if (f) f.reset();
     var pl = document.getElementById('petList');
     if (pl) pl.innerHTML = '';
+    try{ var __op=document.getElementById('otherPetPhoto'); if(__op){__op.value='';__op.style.display='';} var __opp=document.getElementById('otherPetPhotoPreview'); if(__opp){__opp.src='';__opp.style.display='none';} var __opc=document.getElementById('otherPetPhotoChoice'); if(__opc)__opc.hidden=true; }catch(__e){}
     try { if (typeof setPreview === 'function') setPreview(document.getElementById('ownerPhotoPreview'), ''); } catch (e) {}
     var __hl1 = document.getElementById('houseLat'); if (__hl1) __hl1.value = '';
     var __hl2 = document.getElementById('houseLng'); if (__hl2) __hl2.value = '';
@@ -4862,7 +5210,7 @@ function fillSurveyForm(rec) {
                     __olds.forEach(function(__r) { __r.checked = (__r.value === 'old' && __hasOld) || (__r.value === 'new' && !__hasOld); });
                 });
                 if (typeof refreshPetPhotoModes === 'function') refreshPetPhotoModes();
-            }, 60);
+                try{ var __hasOP=!!(window.__surveyEdit.existingPhotos&&window.__surveyEdit.existingPhotos.pets&&window.__surveyEdit.existingPhotos.pets[0]); var __ro=document.querySelector('input[name="otherPetPhotoMode"][value="old"]'); var __rn=document.querySelector('input[name="otherPetPhotoMode"][value="new"]'); if(__hasOP&&__ro)__ro.checked=true; else if(__rn)__rn.checked=true; if(typeof refreshOtherPetPhotoMode==='function')refreshOtherPetPhotoMode(); }catch(__e){} }, 60);
         }
     } catch (e) {}
 }
