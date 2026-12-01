@@ -1,86 +1,8 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<style id="demoModeCss">
-#demoBar{position:sticky;top:0;z-index:99999;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;background:#1d2b70;color:#fff;font:600 14px system-ui;padding:9px 12px;border-radius:0 0 12px 12px}
-#demoBar button{border:0;border-radius:8px;padding:7px 12px;font:700 13px system-ui;cursor:pointer}
-#demoBar .on{background:#e3a72f;color:#1d2b70}
-#demoBar .off{background:#fff;color:#1d2b70}
-#demoBar small{font-weight:400;opacity:.85}
-</style>
-<div id="demoBar">🟢 <b>ระบบจริง</b> <small>— เชื่อม GAS + ชีตจริงทุกคำสั่ง</small> <button id="demoToggle" class="on">ใช้ข้อมูลจริง</button> <button id="demoUrlBtn" class="off" title="วาง Web app URL ใหม่จาก Apps Script">🔗 ตั้ง URL</button> <button id="demoHome" class="off">⌂ หน้าแรก</button></div>
 
-<script id="demoHarness">
-(function(){
-  var REAL = !/[?&]demo=1/.test(location.search);
-  window.__DEMO = !REAL;
-  function paint(){
-    var b = document.getElementById('demoToggle');
-    if(!b) return;
-    if(window.__DEMO){ b.textContent='ใช้ข้อมูลจริง'; b.className='on'; }
-    else { b.textContent='ไปโหมดตัวอย่าง'; b.className='off'; }
-  }
-  document.addEventListener('DOMContentLoaded', function(){
-    paint();
-    var t=document.getElementById('demoToggle');
-    if(t) t.onclick=function(){
-      if(window.__DEMO){ location.href=location.pathname; } else { location.search='?demo=1'; }
-    };
-    var u=document.getElementById('demoUrlBtn');
-    if(u) u.onclick=function(){
-      var cur=''; try{ cur=localStorage.getItem('animalSurveyGAS_URL')||''; }catch(e){}
-      var v=prompt('วาง Web app URL ใหม่ (Deploy → Manage deployments → Web app URL)\nเว้นว่าง = ใช้ค่าเดิมในโค้ด', cur||'https://script.google.com/macros/s/AKfycbyBY-sXExgU2a1biC-twCwTsFhKXL2bZ5nI_7rHln_Yxfiel4AtpIElaCb407COEHcv/exec');
-      if(v===null) return;
-      try{ if(!v.trim()){ localStorage.removeItem('animalSurveyGAS_URL'); } else { localStorage.setItem('animalSurveyGAS_URL', v.trim()); } }catch(e){}
-      location.reload();
-    };
-    var h=document.getElementById('demoHome');
-    if(h) h.onclick=function(){ try{ backToCenter(); window.scrollTo(0,0);}catch(e){ location.hash=''; } };
-    // ซ่อมจุดที่ frontend ลืม: กล่องรายการแจ้งเหตุ
-    try{
-      if(!document.getElementById('rabiesList')){
-        var msg=document.getElementById('rabiesMsg');
-        var d=document.createElement('div'); d.id='rabiesList';
-        if(msg&&msg.parentNode) msg.parentNode.insertBefore(d, msg.nextSibling);
-      }
-    }catch(e){}
-  });
-  // ดัก fetch ไป GAS ในโหมดตัวอย่าง แล้วตอบ mock กลับทันที
-  try{
-    var savedGAS = localStorage.getItem('animalSurveyGAS_URL') || '';
-    if(savedGAS && /^https:\/\/script\.google\.com\/macros\//.test(savedGAS)){
-      var _nativeFetch = window.fetch.bind(window);
-      var _rawForMock = _nativeFetch;
-    }
-  }catch(e){}
-  var rawFetch = window.fetch.bind(window);
-  window.fetch = function(url, opt){
-    try{
-      try{
-        var ov = localStorage.getItem('animalSurveyGAS_URL') || '';
-        if(ov && /^https:\/\/script\.google\.com\/macros\//.test(ov) && String((url&&url.url)||url||'').indexOf('script.google.com/macros')>=0){
-          url = ov; if(url&&url.url){ try{ url = ov; }catch(e){} }
-        }
-      }catch(e){}
-      var s = String((url&&url.url)||url||'');
-      if(window.__DEMO && s.indexOf('script.google.com/macros')>=0){
-        var body={};
-        try{ body=JSON.parse((opt&&opt.body)||'{}'); }catch(e){}
-        var a=body.action||'';
-        var mock={status:'success',message:'(โหมดตัวอย่าง) ไม่ได้ส่งข้อมูลจริง'};
-        if(a==='getHouse') mock={status:'success',found:false,record:null,message:{found:false}};
-        else if(a==='getSurveyorStats') mock={status:'success',message:{totalHouses:0,totalAnimals:0,byType:{},houses:[]}};
-        else if(a==='getVaccineDue') mock={status:'success',message:{items:[],counts:{overdue:0,due7:0,due30:0,upcoming:0,total:0},boosterDays:365}};
-        else if(a==='listPending') mock={status:'success',message:{items:[]}};
-        else if(a==='getMyEditRequests') mock={status:'success',message:{items:[]}};
-        else if(a==='listAdminRequests') mock={status:'success',message:{items:[]}};
-        else if(a==='logVisit'||a==='heartbeat') mock={status:'success',message:{total:1234,today:56,online:7}};
-        else if(!a||a==='updateHouse') mock={status:'success',message:'(โหมดตัวอย่าง) บันทึกจำลองสำเร็จ — ขณะนี้อยู่โหมดตัวอย่าง'};
-        return Promise.resolve(new Response(JSON.stringify(mock),{status:200,headers:{'Content-Type':'application/json'}}));
-      }
-    }catch(e){}
-    return rawFetch(url, opt);
-  };
-})();
-</script>
+
+
+
 
 <style>
 
@@ -1484,6 +1406,7 @@ button { min-height: 42px; touch-action: manipulation; }
 <button type="button" onclick="submitRabies()">🚨 ส่งแจ้งเหตุด่วน</button>
 </div>
 <p id="rabiesMsg" class="house-map-message"></p>
+<div id="rabiesList" class="search-results" style="margin-top:8px"></div>
 <div id="rabiesFailBox" class="rabies-failbox" hidden>
 <b>❌ ส่งแจ้งเหตุไม่สำเร็จ</b><br>
 <span id="rabiesFailText">รายการถูกเก็บในกล่องขาออกแล้ว กรุณาไปกดส่งต่อที่กล่องขาออก</span>
