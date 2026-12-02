@@ -991,7 +991,7 @@ button { min-height: 42px; touch-action: manipulation; }
 
 <section class="house-map-panel" id="houseMapPanel" aria-labelledby="houseMapHeading">
   <h3 id="houseMapHeading">เลือกตำแหน่งบ้านที่สำรวจ</h3>
-  <p class="house-map-help">กดใช้ GPS เมื่ออยู่หน้าบ้าน (ความคลาดเคลื่อนต้องไม่เกิน 50 เมตร) หรือแตะบนแผนที่/ลากหมุดให้ตรงตัวบ้านก่อนบันทึก จากนั้นกรอกบ้านเลขที่</p>
+  <p class="house-map-help">กดใช้ GPS เมื่ออยู่หน้าบ้าน (คลาดเคลื่อนเท่าไรก็บันทึกได้) หรือแตะบนแผนที่/ลากหมุดให้ตรงตัวบ้านก่อนบันทึก จากนั้นกรอกบ้านเลขที่</p>
   <div class="house-map-actions">
     <button type="button" onclick="useCurrentGPS()">📍 ใช้ตำแหน่ง GPS ปัจจุบัน</button>
     <button type="button" class="secondary" onclick="enableMapPick()">แตะเลือกจุดบนแผนที่</button>
@@ -1468,7 +1468,7 @@ document.getElementById('recorderRole').addEventListener('change', function() {
 ===================================================== */
 
 const GAS_URL =
-"https://script.google.com/macros/s/AKfycbyHd7Q0aZWlLJ3ISMV-UF9d5gxkIZBEOlgYgtRq64XsM2OpznE6BP0hIVNtCmESP0dt/exec";
+"https://script.google.com/macros/s/AKfycbygv2jrKRaKzlLElcgskAA4PyI4tWsRIgDtM6KBOj9bILU_gknS8EwDrS2NhYws2DrW/exec";
 
 /* =====================================================
    รายชื่อชุมชน
@@ -2016,7 +2016,7 @@ function useCurrentGPS() {
         if (acc > 5000) {
             setHouseMapMessage('ตอนนี้ได้แค่ตำแหน่งคร่าวๆ จากเน็ต (±' + acc + ' ม.) — เน็ตอะไรก็ได้ ไม่ต้องรอ! กด “แตะเลือกจุดบนแผนที่” ปักหมุดเองแล้วติ๊กยืนยันหมุด', true);
         } else if (acc > GPS_MAX_ACCURACY) {
-            setHouseMapMessage('รับพิกัด GPS แล้ว (ความคลาดเคลื่อนประมาณ ' + acc + ' เมตร เกินเกณฑ์ ' + GPS_MAX_ACCURACY + ' เมตร) สลับดูดาวเทียม ลากหมุดให้ตรงหลังคาแล้วติ๊กยืนยันหมุดก่อนบันทึก', true);
+            setHouseMapMessage('รับพิกัด GPS แล้ว (ความคลาดเคลื่อนประมาณ ' + acc + ' เมตร) สลับดูดาวเทียม ลากหมุดให้ตรงหลังคาแล้วติ๊กยืนยันหมุดก่อนบันทึก (คลาดเคลื่อนเท่าไรก็บันทึกได้)');
         } else {
             setHouseMapMessage('รับพิกัด GPS แล้ว (ความคลาดเคลื่อนประมาณ ' + acc + ' เมตร) สลับดูดาวเทียม ลากหมุดให้ตรงหลังคา แล้วติ๊กยืนยันหมุดก่อนบันทึก');
         }
@@ -2123,12 +2123,7 @@ function savePendingHouseMarker() {
     if (!community) { setHouseMapMessage('กรุณาเลือกชุมชนก่อนบันทึกหมุด'); return; }
     if (!addrNo) { setHouseMapMessage('กรุณากรอกบ้านเลขที่ก่อนบันทึกหมุด'); return; }
     if (!lat || !lng) { setHouseMapMessage('กรุณาใช้ GPS หรือแตะเลือกตำแหน่งบนแผนที่ก่อน'); return; }
-    if (isGpsAccuracyBlocked()) {
-        setHouseMapMessage('⚠️ ความคลาดเคลื่อน GPS ±' + Math.round(lastGpsAccuracy) + ' เมตร เกินเกณฑ์ ' + GPS_MAX_ACCURACY + ' เมตร ห้ามบันทึก! กด GPS ใหม่กลางแจ้ง หรือลากหมุดให้ตรงบ้านก่อน', true);
-        alert('ความคลาดเคลื่อน GPS ±' + Math.round(lastGpsAccuracy) + ' เมตร เกินเกณฑ์ ' + GPS_MAX_ACCURACY + ' เมตร\nกรุณากด GPS ใหม่หรือลากหมุดให้ตรงบ้านก่อนบันทึก');
-        if (document.getElementById('houseMap')) document.getElementById('houseMap').scrollIntoView({behavior: 'smooth', block: 'center'});
-        return;
-    }
+    // หมายเหตุ: ความคลาดเคลื่อน GPS เท่าไรก็บันทึกหมุดได้ (ไม่มีเกณฑ์บล็อกแล้ว)
     var pinOk = document.getElementById('pinConfirmed');
     if (!pinOk || !pinOk.checked) {
         setHouseMapMessage('⚠️ กรุณาซูมดูดาวเทียม ลากหมุดให้ตรงตัวบ้าน แล้วติ๊ก “ตรวจสอบหมุดตรงบ้านแล้ว” ก่อนบันทึก', true);
@@ -3035,21 +3030,8 @@ document
             return;
         }
 
-        // บล็อกถ้า GPS คลาดเคลื่อนเกิน 50 เมตร (เช่น 50000 เมตร = ยังไม่จับดาวเทียม)
-        if (typeof isGpsAccuracyBlocked === 'function' && isGpsAccuracyBlocked()) {
-            alert(
-                '⚠️ ความคลาดเคลื่อน GPS ±' + Math.round(lastGpsAccuracy) + ' เมตร เกินเกณฑ์ ' + GPS_MAX_ACCURACY + ' เมตร ห้ามบันทึก!\n\n' +
-                '1) ออกกลางแจ้งค้างไว้แล้วกด GPS ใหม่อีกครั้ง\n' +
-                '2) หรือซูมแผนที่แล้วลากหมุดให้ตรงตัวบ้านก่อนบันทึก'
-            );
-            setHouseMapMessage('⚠️ ความคลาดเคลื่อน ±' + Math.round(lastGpsAccuracy) + ' เมตร เกินเกณฑ์ ' + GPS_MAX_ACCURACY + ' เมตร ห้ามบันทึก! กด GPS ใหม่หรือลากหมุดให้ตรงบ้าน', true);
-            document.getElementById('houseMap')
-                .scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'center'
-                });
-            return;
-        }
+        // หมายเหตุ: ความคลาดเคลื่อน GPS เท่าไรก็บันทึกได้ (ไม่มีเกณฑ์บล็อกแล้ว)
+        // แต่ยังบังคับติ๊กยืนยันหมุดตรงบ้านด้านล่าง กันหมุดผิดหลัง
 
         // บังคับติ๊กยืนยันว่าตรวจหมุดตรงบ้านแล้ว (กัน GPS ดีแต่หมุดผิดหลัง)
         // ยกเว้นโหมดแก้ไขที่ซ่อนแผนที่ (ใช้พิกัดเดิม ติ๊กไม่ได้เพราะไม่มีช่องติ๊ก)
