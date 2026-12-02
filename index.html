@@ -1468,7 +1468,7 @@ document.getElementById('recorderRole').addEventListener('change', function() {
 ===================================================== */
 
 const GAS_URL =
-"https://script.google.com/macros/s/AKfycbyBY-sXExgU2a1biC-twCwTsFhKXL2bZ5nI_7rHln_Yxfiel4AtpIElaCb407COEHcv/exec";
+"https://script.google.com/macros/s/AKfycbyHd7Q0aZWlLJ3ISMV-UF9d5gxkIZBEOlgYgtRq64XsM2OpznE6BP0hIVNtCmESP0dt/exec";
 
 /* =====================================================
    รายชื่อชุมชน
@@ -3074,6 +3074,17 @@ document
 
         var __ownerMode = (typeof getOwnerPhotoMode === 'function' && window.__surveyEdit) ? getOwnerPhotoMode() : 'new';
         var __isEditPhoto = !!(window.__surveyEdit && window.__surveyEdit.existingPhotos && window.__surveyEdit.existingPhotos.owner);
+        /* สุนัข/แมวมีเจ้าของบังคับมีรูป: ถ้าเลือกรูปเดิมแต่ลิงก์เดิมหาย ห้ามผ่าน */
+        var __ownedType = (animalType.value === 'สุนัขมีเจ้าของ' || animalType.value === 'แมวมีเจ้าของ');
+        if (__ownedType && __isEditPhoto && __ownerMode === 'old' && !window.__surveyEdit.existingPhotos.owner) {
+            alert('⚠️ รูปเจ้าของเดิมหายจากระบบ (สุนัข/แมวมีเจ้าของบังคับมีรูป) กรุณาเลือกอัปโหลดรูปใหม่');
+            try {
+                var __rNew = document.querySelector('input[name="ownerPhotoMode"][value="new"]');
+                if (__rNew) __rNew.checked = true;
+                if (typeof refreshOwnerPhotoMode === 'function') refreshOwnerPhotoMode();
+            } catch (e) {}
+            return;
+        }
         if (__isEditPhoto && __ownerMode === 'old') {
             // ใช้รูปเดิม ไม่ต้องตรวจไฟล์
         } else if (!ownerPhoto.files.length) {
@@ -3715,14 +3726,42 @@ document
 
             } else {
 
+                /* แจ้งเตือนคนสำรวจให้ชัด: alert + ข้อความแดงค้างในฟอร์ม + ข้อมูลไม่หาย กดบันทึกซ้ำได้ */
+                var __errInfo = (typeof extractGasError === 'function')
+                    ? extractGasError(result)
+                    : { text: String((result && result.message) || 'ไม่ทราบสาเหตุ'), photos: null };
+                var __errPrefix = (/^(บันทึก|ส่งคำขอ|อนุมัติ)/.test(__errInfo.text)) ? '❌ ' : '❌ บันทึกไม่สำเร็จ: ';
+
                 document.getElementById(
                     'status'
                 ).innerText =
-                    '❌ บันทึกไม่สำเร็จ: ' +
+                    __errPrefix +
+                    __errInfo.text +
                     (
-                        result.message ||
-                        'ไม่ทราบสาเหตุ'
+                        __errInfo.photos && __errInfo.photos.length ?
+                        ' [รูปที่มีปัญหา: ' + __errInfo.photos.join(', ') + ']' :
+                        ''
                     );
+
+                try {
+                    alert(
+                        '⚠️ ' + __errPrefix.slice(2) + '\n\n' +
+                        __errInfo.text +
+                        (
+                            __errInfo.photos && __errInfo.photos.length ?
+                            '\n\nรูปที่มีปัญหา:\n• ' + __errInfo.photos.join('\n• ') +
+                            '\n\nกรุณาถ่ายรูปใหม่แล้วกดบันทึกอีกครั้ง (ข้อมูลที่กรอกยังอยู่ครบ)' :
+                            ''
+                        )
+                    );
+                } catch (e) {}
+
+                try {
+                    document.getElementById('status').scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'center'
+                    });
+                } catch (e) {}
             }
 
 
@@ -4042,18 +4081,40 @@ function renderOutboxList() {
     });
 }
 
+/* แกะข้อความ error จากหลังบ้าน (รองรับ message เป็น string หรือ object ที่มี photoErrors) */
+function extractGasError(result) {
+    let msg = (result && result.message) || 'ไม่ทราบสาเหตุ';
+    let photos = (result && result.photoErrors) || null;
+    if (msg && typeof msg === 'object') {
+        photos = msg.photoErrors || photos;
+        msg = msg.message || 'ไม่ทราบสาเหตุ';
+    }
+    msg = String(msg);
+    if (photos && photos.length) {
+        return { text: msg, photos: photos };
+    }
+    return { text: msg, photos: null };
+}
+
 async function syncOutbox() {
     const box = loadOutbox();
     if (!box.length) { outboxMsg('ไม่มีรายการค้างส่ง'); return; }
     outboxMsg('กำลังส่ง ' + box.length + ' รายการ…');
     const remain = [];
+    let __lastErr = '';
     for (const item of box) {
         try {
             /* ส่งแบบ updateHouse ทำให้ส่งซ้ำไม่เกิดแถวเบิ้ล (แต่ถ้าเป็นคำขอแก้ไข/แจ้งเหตุพิษสุนัขบ้าให้คง action เดิม) */
             if (item.payload.action !== 'submitEditRequest' && item.payload.action !== 'reportRabies') item.payload.action = 'updateHouse';
             const res = await fetch(GAS_URL, {method: 'POST', body: JSON.stringify(item.payload)});
             const result = JSON.parse(await res.text());
-            if (result.status !== 'success') { remain.push(item); }
+            if (result.status !== 'success') {
+                remain.push(item);
+                try {
+                    const __ei = extractGasError(result);
+                    __lastErr = __ei.text + (__ei.photos && __ei.photos.length ? ' [' + __ei.photos.join(', ') + ']' : '');
+                } catch (e) {}
+            }
             else if (item.payload.action === 'reportRabies') {
                 /* แจ้งเหตุส่งถึงแล้ว ไม่ต้องอัปเดตหมุดบ้าน/แคชแบบสำรวจ */
             }
@@ -4067,7 +4128,7 @@ async function syncOutbox() {
     saveOutbox(remain);
     updateOutboxBadge();
     renderOutboxList();
-    outboxMsg(remain.length ? 'ส่งได้บางส่วน เหลือค้าง ' + remain.length + ' รายการ' : 'ส่งครบทุกรายการแล้ว ✅');
+    outboxMsg(remain.length ? ('ส่งได้บางส่วน เหลือค้าง ' + remain.length + ' รายการ' + (__lastErr ? ' — ล่าสุด: ' + __lastErr : '')) : 'ส่งครบทุกรายการแล้ว ✅');
 }
 
 function markHouseSurveyedByPayload(p) {
