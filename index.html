@@ -1203,6 +1203,9 @@ button { min-height: 42px; touch-action: manipulation; }
 <label>บ้านเลขที่</label>
 <input id="searchAddrNo" placeholder="เช่น 123/4">
 
+<label>เลขบัตรประชาชนเจ้าของบ้าน 13 หลัก (ยืนยันก่อนแก้ไข)</label>
+<input id="searchCitizenId" inputmode="numeric" maxlength="13" autocomplete="off" placeholder="เลข 13 หลัก">
+
 <div class="house-map-actions">
 <button type="button" class="secondary" onclick="searchLocalHouses()">ค้นหาในเครื่องนี้</button>
 <button type="button" onclick="loadHouseFromServer()">โหลดจากเซิร์ฟเวอร์</button>
@@ -1468,7 +1471,7 @@ document.getElementById('recorderRole').addEventListener('change', function() {
 ===================================================== */
 
 const GAS_URL =
-"https://script.google.com/macros/s/AKfycbygv2jrKRaKzlLElcgskAA4PyI4tWsRIgDtM6KBOj9bILU_gknS8EwDrS2NhYws2DrW/exec";
+"https://script.google.com/macros/s/AKfycbyhlXgBFaFmLtZS_N7L7J3QDBeqaerNdgG4v8YWK7J-c2pTt-6FJFnw7rbol3sKHIBF";
 
 /* =====================================================
    รายชื่อชุมชน
@@ -3549,6 +3552,7 @@ document
             payload.action = 'submitEditRequest';
             payload.existingPhotos = window.__surveyEdit.existingPhotos || null;
             payload.requestedBy = (document.getElementById('recorderName').value || '').trim();
+            payload.verifyCitizenId = window.__surveyEdit.verifiedId || '';
             /* เหตุผลอัตโนมัติ: สรุปสิ่งที่เปลี่ยนเทียบกับข้อมูลเดิม แล้วต่อท้ายด้วยที่ผู้ขอพิมพ์ (ถ้ามี) */
             var __userReason = (document.getElementById('editReason').value || '').trim();
             var __autoReason = '';
@@ -4192,7 +4196,8 @@ function refreshRecordCache(payload) {
             action: 'getHouse',
             centerName: payload.centerName,
             community: payload.community,
-            addrNo: payload.address && payload.address.addrNo
+            addrNo: payload.address && payload.address.addrNo,
+            citizenId: payload.citizenId
         })}).then(function(r) { return r.json(); }).then(function(result) {
             const rec = result && (result.record || (result.message && result.message.record));
             if (result && result.status === 'success' && (result.found || (result.message && result.message.found)) && rec) {
@@ -4247,6 +4252,17 @@ function initSearchCommunities() {
     });
 }
 
+function readSearchCid() {
+    const el = document.getElementById('searchCitizenId');
+    const cid = el ? String(el.value || '').replace(/\D/g, '') : '';
+    if (cid.length !== 13) {
+        setSearchMsg('กรุณากรอกเลขบัตรประชาชนเจ้าของบ้านให้ครบ 13 หลักเพื่อยืนยัน');
+        if (el) el.focus();
+        return '';
+    }
+    return cid;
+}
+
 function setSearchMsg(t) {
     const el = document.getElementById('searchMsg');
     if (el) el.textContent = t;
@@ -4274,11 +4290,23 @@ function searchLocalHouses() {
         btn.className = 'mini-button primary';
         btn.textContent = 'แก้ไข';
         btn.onclick = function() {
+            const cid = readSearchCid();
+            if (!cid) return;
             const rec = getCachedRecord(r.key);
             if (!rec) {
                 setSearchMsg('มีหมุดแต่ไม่มีข้อมูลเต็มของบ้านเลขที่ ' + r.addrNo + ' ในเครื่องนี้ ให้กดโหลดจากเซิร์ฟเวอร์');
                 return;
             }
+            const recId = String(rec.citizenId || '').replace(/\D/g, '');
+            if (!recId) {
+                setSearchMsg('ข้อมูลในเครื่องไม่มีเลขบัตร ให้กดโหลดจากเซิร์ฟเวอร์เพื่อยืนยัน');
+                return;
+            }
+            if (recId !== cid) {
+                setSearchMsg('เลขบัตรประชาชนไม่ตรงกับข้อมูลบ้านเลขที่ ' + r.addrNo);
+                return;
+            }
+            window.__pendingVerifyId = cid;
             enterEditMode(rec, r.key);
         };
         div.appendChild(label);
@@ -4292,17 +4320,20 @@ async function loadHouseFromServer() {
     const comm = document.getElementById('searchCommunity').value;
     const addrNo = document.getElementById('searchAddrNo').value.trim();
     if (!addrNo) { setSearchMsg('กรุณากรอกบ้านเลขที่'); return; }
+    const cid = readSearchCid();
+    if (!cid) return;
     setSearchMsg('กำลังโหลดจากเซิร์ฟเวอร์…');
     try {
         const res = await fetch(GAS_URL, {method: 'POST', body: JSON.stringify({
-            action: 'getHouse', centerName: centerNames[c], community: comm, addrNo: addrNo})});
+            action: 'getHouse', centerName: centerNames[c], community: comm, addrNo: addrNo, citizenId: cid})});
         const result = JSON.parse(await res.text());
         const rec = result && (result.record || (result.message && result.message.record));
         const found = result && (result.found || (result.message && result.message.found));
         if (!result || result.status !== 'success' || !found || !rec) {
-            setSearchMsg('ไม่พบข้อมูลบ้านเลขที่ ' + addrNo + ' ในเซิร์ฟเวอร์');
+            setSearchMsg((result && typeof result.message === 'string' && result.message) ? result.message : ('ไม่พบข้อมูลบ้านเลขที่ ' + addrNo + ' ในเซิร์ฟเวอร์'));
             return;
         }
+        window.__pendingVerifyId = cid;
         rec.centerId = c;
         rec.centerName = centerNames[c];
         rec.community = comm;
@@ -4864,7 +4895,8 @@ function isHouseMapPanelGone() {
 /* ---------- โหมดแก้ไข ---------- */
 
 function enterEditMode(rec, key) {
-    window.__surveyEdit = {key: key, existingPhotos: rec.existingPhotos || null};
+    window.__surveyEdit = {key: key, existingPhotos: rec.existingPhotos || null, verifiedId: window.__pendingVerifyId || ''};
+    window.__pendingVerifyId = '';
     /* เก็บข้อมูลเดิมไว้เทียบตอนกดส่ง เพื่อสรุปเหตุผลอัตโนมัติ */
     try {
         window.__surveyEdit.orig = {
