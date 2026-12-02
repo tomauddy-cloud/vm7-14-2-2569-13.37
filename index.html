@@ -1204,7 +1204,7 @@ button { min-height: 42px; touch-action: manipulation; }
 <input id="searchAddrNo" placeholder="เช่น 123/4">
 
 <label>เลขบัตรประชาชนเจ้าของบ้าน 13 หลัก (ยืนยันก่อนแก้ไข)</label>
-<input id="searchCitizenId" inputmode="numeric" maxlength="13" autocomplete="off" placeholder="เลข 13 หลัก">
+<input id="searchCitizenId" inputmode="numeric" maxlength="17" autocomplete="off" placeholder="เลข 13 หลัก">
 
 <div class="house-map-actions">
 <button type="button" class="secondary" onclick="searchLocalHouses()">ค้นหาในเครื่องนี้</button>
@@ -1471,7 +1471,7 @@ document.getElementById('recorderRole').addEventListener('change', function() {
 ===================================================== */
 
 const GAS_URL =
-"https://script.google.com/macros/s/AKfycbzhHtjPx8Riddk7X3xsMvCYWMfLA63YtXYdx86M5jtuBLegwgYxLDV3ep6GYTsBEqj0";
+"https://script.google.com/macros/s/AKfycbxQa0t3YekI7y73EFPrnwl5xo_IETKIDMxGmKOxw3IHKQgqa-YqfBaX1j2tOFb7Sa10/exec";
 
 /* =====================================================
    รายชื่อชุมชน
@@ -3765,11 +3765,14 @@ document
                 }
             } catch (qErr) { __queued = false; }
 
+            const __why = (err && err.name === 'SyntaxError')
+                ? 'เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ (ไม่ใช่ JSON — ตรวจการ Deploy ของ Apps Script)'
+                : 'ติดต่อเซิร์ฟเวอร์ไม่ได้ (เน็ตหลุดหรือเซิร์ฟเวอร์ไม่ตอบ)';
             document.getElementById(
                 'status'
             ).innerText =
                 __queued
-                    ? '📥 เน็ตไม่พร้อม เก็บลงกล่องขาออกแล้ว (' + outboxCount() + ' รายการ) กลับมามีเน็ตแล้วกดส่งที่หน้าค้นหา / แก้ไขข้อมูล'
+                    ? '📥 ' + __why + ' — เก็บลงกล่องขาออกแล้ว (' + outboxCount() + ' รายการ) ระบบจะส่งให้เองเมื่อเชื่อมต่อได้ หรือกดส่งที่หน้าค้นหา / แก้ไขข้อมูล'
                     : '❌ ไม่สามารถเชื่อมต่อ Google Script (ถ้ามีรูปเยอะ ที่เก็บในเครื่องอาจเต็ม — ลองส่งทีละหลังหรือลดจำนวนสัตว์/รูป)';
         } finally {
             const __saveBtn2 = document.getElementById('saveButton');
@@ -4083,6 +4086,12 @@ function extractGasError(result) {
 }
 
 async function syncOutbox() {
+    if (window.__outboxSyncing) return;
+    window.__outboxSyncing = true;
+    try { await syncOutboxInner(); } finally { window.__outboxSyncing = false; }
+}
+
+async function syncOutboxInner() {
     const box = loadOutbox();
     if (!box.length) { outboxMsg('ไม่มีรายการค้างส่ง'); return; }
     outboxMsg('กำลังส่ง ' + box.length + ' รายการ…');
@@ -5848,31 +5857,51 @@ function renderVisitStats(d) {
     document.querySelectorAll('[data-visit-today]').forEach(function(el) { el.textContent = fmtVisitNum(d.today); });
     document.querySelectorAll('[data-visit-online]').forEach(function(el) { el.textContent = fmtVisitNum(d.online); });
 }
-function setConnStatus(ok) {
+function setConnStatus(ok, why) {
     var el = document.getElementById('sysConnStatus');
-    if (!el) return;
-    if (ok) {
-        el.className = 'conn-status conn-ok';
-        el.textContent = '🟢 เชื่อมต่อระบบ';
-    } else {
-        el.className = 'conn-status conn-bad';
-        el.textContent = '🔴 ขาดการเชื่อมต่อระบบจริง — ข้อมูลจะเก็บในเครื่องแล้วส่งต่ออัตโนมัติ';
+    var was = window.__connOk;
+    window.__connOk = !!ok;
+    if (el) {
+        if (ok) {
+            el.className = 'conn-status conn-ok';
+            el.textContent = '🟢 เชื่อมต่อระบบ';
+        } else {
+            el.className = 'conn-status conn-bad';
+            el.textContent = '🔴 ขาดการเชื่อมต่อระบบจริง — ข้อมูลจะเก็บในเครื่องแล้วส่งต่ออัตโนมัติ' +
+                (why ? ' (สาเหตุ: ' + why + ')' : '') + ' · แตะเพื่อตรวจสอบอีกครั้ง';
+        }
+        el.style.cursor = 'pointer';
+        el.onclick = function() { sendVisitStat('heartbeat'); };
+    }
+    /* เชื่อมต่อกลับมาได้ (หรือเปิดแอปครั้งแรกแล้วมีของค้าง) → ส่งกล่องขาออกให้เองทันที */
+    if (ok && was !== true) {
+        try { if (typeof outboxCount === 'function' && outboxCount() > 0) syncOutbox(); } catch (e) {}
     }
 }
 async function sendVisitStat(action) {
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var tm = ctl ? setTimeout(function() { try { ctl.abort(); } catch (e) {} }, 25000) : null;
     try {
         var res = await fetch(GAS_URL, {
             method: 'POST',
-            body: JSON.stringify({ action: action, visitorId: getVisitId() })
+            body: JSON.stringify({ action: action, visitorId: getVisitId() }),
+            signal: ctl ? ctl.signal : undefined
         });
-        var result = JSON.parse(await res.text());
+        var txt = await res.text();
+        var result = null;
+        try { result = JSON.parse(txt); } catch (pe) {
+            setConnStatus(false, 'เซิร์ฟเวอร์ตอบกลับไม่ใช่ข้อมูล JSON — ตรวจการ Deploy และสิทธิ์เข้าถึงเป็น "ทุกคน" (HTTP ' + res.status + ')');
+            return;
+        }
         if (result && result.status === 'success' && result.message && typeof result.message === 'object') {
             renderVisitStats(result.message);
             setConnStatus(true);
         } else {
-            setConnStatus(false);
+            setConnStatus(false, 'เซิร์ฟเวอร์แจ้งว่า ' + ((result && typeof result.message === 'string' && result.message) || 'ตอบกลับไม่ครบ'));
         }
-    } catch (e) { setConnStatus(false); }
+    } catch (e) {
+        setConnStatus(false, (e && e.name === 'AbortError') ? 'เซิร์ฟเวอร์ตอบช้าเกิน 25 วินาที' : 'ติดต่อเซิร์ฟเวอร์ไม่ได้ (สัญญาณเน็ต หรือ URL ของ Apps Script)');
+    } finally { if (tm) clearTimeout(tm); }
 }
 sendVisitStat('logVisit');
 setInterval(function() { sendVisitStat('heartbeat'); }, 60000);
