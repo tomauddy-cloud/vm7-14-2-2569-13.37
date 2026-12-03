@@ -595,6 +595,9 @@ button { min-height: 42px; touch-action: manipulation; }
 #rabiesPage { display: none; }
 #rabiesPage.page-hidden { display: none !important; }
 #rabiesPage.page-visible { display: block !important; }
+#rabiesAdminPage { display: none; }
+#rabiesAdminPage.page-hidden { display: none !important; }
+#rabiesAdminPage.page-visible { display: block !important; }
 .survey-map-frame { width: 100%; height: min(72vh, 640px); min-height: 380px; border: 0; border-radius: 14px; background: #eef2f7; }
 @media (max-width: 600px) { .survey-map-frame { height: 70vh; min-height: 420px; } }
 .center-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; grid-column: 1 / -1; }
@@ -1383,24 +1386,29 @@ button { min-height: 42px; touch-action: manipulation; }
 </div>
 <p id="rabiesCheckMsg" class="house-map-message"></p>
 <div id="rabiesCheckList" class="search-results"></div>
-<details id="rabiesAdminBox" style="margin-top:12px">
-<summary style="cursor:pointer;font-weight:700;color:var(--brand-deep)">🛡️ แอดมิน: ดูและจัดการเรื่องแจ้งทั้งหมด</summary>
-<div class="admin-bar" style="margin-top:8px">
-<input id="rabiesAdminEmail" type="email" placeholder="อีเมลแอดมิน" style="flex:2;min-width:170px" autocomplete="username">
-<input id="rabiesAdminPass" type="password" placeholder="รหัสแอดมิน" style="flex:1;min-width:140px" autocomplete="current-password">
-<button type="button" onclick="loadRabiesAdmin()">โหลดรายการ</button>
-<select id="rabiesAdminFilter" onchange="filterRabiesAdmin()" style="flex:1;min-width:150px">
-<option value="">ทุกสถานะ</option>
-<option>รอตรวจสอบ</option>
-<option>กำลังดำเนินการ</option>
-<option>ดำเนินการแล้ว</option>
-<option>ข้อมูลไม่เพียงพอ</option>
-</select>
+<div style="margin-top:12px">
+<button type="button" class="page-button" onclick="showRabiesAdmin()">🛡️ แอดมิน: ดูและจัดการเรื่องแจ้งทั้งหมด</button>
 </div>
+</section>
+</main>
+</div>
+
+<div id="rabiesAdminPage" class="page-hidden">
+<main>
+<button type="button" class="page-button back-button" onclick="backToCenter()">← กลับ</button>
+<h2>🛡️ แอดมิน: เรื่องแจ้งสงสัยพิษสุนัขบ้า</h2>
+<p class="house-map-help">เข้าสู่ระบบแอดมินแล้วจะพามาหน้านี้ทันที เลือกสถานะเองจากช่องแล้วกดบันทึกสถานะ — เรื่องที่ดำเนินการแล้วจะรวมอยู่ช่องล่างสุด</p>
+<section class="search-panel" aria-label="เข้าสู่ระบบแอดมิน">
+<label>อีเมลแอดมิน</label>
+<input id="rabiesAdminEmail" type="email" placeholder="อีเมลแอดมิน" autocomplete="username">
+<label>รหัสแอดมิน</label>
+<input id="rabiesAdminPass" type="password" placeholder="รหัสแอดมิน" autocomplete="current-password">
+<div class="house-map-actions">
+<button type="button" onclick="loadRabiesAdmin()">🔑 เข้าสู่ระบบแอดมิน</button>
+</div>
+</section>
 <p id="rabiesAdminMsg" class="house-map-message"></p>
 <div id="rabiesAdminList" class="search-results"></div>
-</details>
-</section>
 </main>
 </div>
 
@@ -1632,6 +1640,8 @@ function openForm(center) {
     if (__mapPageEl) { __mapPageEl.classList.remove('page-visible'); __mapPageEl.classList.add('page-hidden'); }
     var __chartsPageEl = document.getElementById('chartsPage');
     if (__chartsPageEl) { __chartsPageEl.classList.remove('page-visible'); __chartsPageEl.classList.add('page-hidden'); }
+    var __rabiesAdminPageEl = document.getElementById('rabiesAdminPage');
+    if (__rabiesAdminPageEl) { __rabiesAdminPageEl.classList.remove('page-visible'); __rabiesAdminPageEl.classList.add('page-hidden'); }
     centerPage.classList.remove('page-visible');
     centerPage.classList.add('page-hidden');
 
@@ -1673,6 +1683,8 @@ function backToCenter() {
     if (__chartsPageEl2) { __chartsPageEl2.classList.remove('page-visible'); __chartsPageEl2.classList.add('page-hidden'); }
     var __rabiesPageEl2 = document.getElementById('rabiesPage');
     if (__rabiesPageEl2) { __rabiesPageEl2.classList.remove('page-visible'); __rabiesPageEl2.classList.add('page-hidden'); }
+    var __rabiesAdminPageEl2 = document.getElementById('rabiesAdminPage');
+    if (__rabiesAdminPageEl2) { __rabiesAdminPageEl2.classList.remove('page-visible'); __rabiesAdminPageEl2.classList.add('page-hidden'); }
     formPage.classList.remove('page-visible');
     formPage.classList.add('page-hidden');
 
@@ -3985,7 +3997,7 @@ window.addEventListener('error', function(ev) {
 
 function showPage(name) {
     try { diagTrace('showPage → ' + name); } catch (e) {}
-    ['centerPage', 'formPage', 'searchPage', 'vaccinePage', 'adminPage', 'approvePage', 'mapPage', 'chartsPage', 'rabiesPage'].forEach(function(id) {
+    ['centerPage', 'formPage', 'searchPage', 'vaccinePage', 'adminPage', 'approvePage', 'mapPage', 'chartsPage', 'rabiesPage', 'rabiesAdminPage'].forEach(function(id) {
         const el = document.getElementById(id);
         if (!el) return;
         if (id === name) {
@@ -4602,6 +4614,16 @@ function rabiesAdminCreds(){
     return {email: em, pass: ps};
 }
 function rabiesAdminMsg(t){ var m=document.getElementById('rabiesAdminMsg'); if(m) m.textContent=t; }
+function showRabiesAdmin(){
+    showPage('rabiesAdminPage');
+    window.scrollTo(0,0);
+    /* เคยล็อกอินแอดมินในแท็บนี้แล้ว → โหลดรายการทันที ไม่ต้องกรอกใหม่ */
+    try{
+        var em = sessionStorage.getItem('animalSurveyAdminEmail') || '';
+        var ps = sessionStorage.getItem('animalSurveyAdminCode') || '';
+        if(em && ps){ loadRabiesAdmin(); }
+    }catch(e){}
+}
 async function loadRabiesAdmin(){
     var box = document.getElementById('rabiesAdminList');
     var a = rabiesAdminCreds();
@@ -4620,39 +4642,57 @@ async function loadRabiesAdmin(){
         window.__rabiesAdminItems = d.items;
         renderRabiesAdminList();
         rabiesAdminMsg(d.items.length ? ('พบ '+d.items.length+' เรื่องแจ้ง') : 'ยังไม่มีเรื่องแจ้งในระบบ');
+        /* ล็อกอินสำเร็จ → พาไปหน้าแอดมินพิษสุนัขบ้าหน้าใหม่ทันที */
+        try{ showPage('rabiesAdminPage'); window.scrollTo(0,0); }catch(e){}
     }catch(e){ rabiesAdminMsg('เชื่อมต่อไม่ได้'); }
 }
+var RABIES_STATUS_ORDER = ['รอตรวจสอบ','กำลังดำเนินการ','ข้อมูลไม่เพียงพอ','ดำเนินการแล้ว'];
+var RABIES_STATUS_ICON = {'รอตรวจสอบ':'🔴','กำลังดำเนินการ':'🟡','ข้อมูลไม่เพียงพอ':'🔵','ดำเนินการแล้ว':'✅'};
 function renderRabiesAdminList(){
     var box = document.getElementById('rabiesAdminList');
     if(!box) return;
     var items = window.__rabiesAdminItems || [];
-    var f = document.getElementById('rabiesAdminFilter');
-    var fv = f ? f.value : '';
-    var shown = items.filter(function(s){ return !fv || String(s.status||'รอตรวจสอบ')===fv; });
-    if(!shown.length){ box.innerHTML = '<p class="house-map-help">ไม่มีรายการตามเงื่อนไข</p>'; return; }
-    box.innerHTML = shown.map(function(s){
-        var rn = Number(s.rowNo)||0;
-        var st = String(s.status||'รอตรวจสอบ');
-        var opts = ['รอตรวจสอบ','กำลังดำเนินการ','ดำเนินการแล้ว','ข้อมูลไม่เพียงพอ'].map(function(o){
-            return '<option value="'+o+'"'+(o===st?' selected':'')+'>'+o+'</option>';
-        }).join('');
-        var links = [];
-        if(s.photoUrl) links.push('<a href="'+escapeHtml(s.photoUrl)+'" target="_blank" rel="noopener">📷 ดูรูป</a>');
-        if(s.lat && s.lng) links.push('<a href="https://www.google.com/maps?q='+encodeURIComponent(s.lat+','+s.lng)+'" target="_blank" rel="noopener">📍 พิกัด</a>');
-        if(s.phone) links.push('<a href="tel:'+escapeHtml(String(s.phone).replace(/[^0-9+]/g,''))+'">📞 '+escapeHtml(s.phone)+'</a>');
-        return '<div class="rabies-item" data-status="'+escapeHtml(st)+'">'
-          + '<div><b>🐾 '+escapeHtml(s.animal||'สุนัข')+'</b> · '+escapeHtml(rabiesFmtDate(s.timestamp)||'')+' · '+escapeHtml(s.name||'-')+'</div>'
-          + '<div style="color:#5d6785">📍 '+escapeHtml([s.place,s.community,s.center].filter(Boolean).join(' · ')||'-')+'</div>'
-          + (s.symptoms?'<div>อาการ: '+escapeHtml(s.symptoms)+'</div>':'')
-          + (s.note?'<div>เพิ่มเติม: '+escapeHtml(s.note)+'</div>':'')
-          + (links.length?'<div>'+links.join(' · ')+'</div>':'')
-          + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">'
-          + '<select id="rabiesSt_'+rn+'" style="flex:1;min-width:150px;margin-top:0">'+opts+'</select>'
-          + '<button type="button" class="mini-button primary" onclick="saveRabiesStatus('+rn+')">บันทึกสถานะ</button>'
-          + '</div></div>';
-    }).join('');
+    var html = '';
+    RABIES_STATUS_ORDER.forEach(function(st){
+        var list = items.filter(function(s){ return String(s.status||'รอตรวจสอบ')===st; });
+        var isDone = (st === 'ดำเนินการแล้ว');
+        html += '<details class="rabies-sec" open>'
+            + '<summary style="margin:12px 0 4px;font-weight:700;color:var(--brand-deep);cursor:pointer">'
+            + RABIES_STATUS_ICON[st] + ' ' + st + ' (' + list.length + ' เรื่อง)</summary>';
+        if(!list.length){
+            html += '<p class="house-map-help" style="margin:4px 0 10px">— ไม่มีรายการ —</p>';
+        }else{
+            html += list.map(function(s){ return rabiesAdminCard(s, isDone); }).join('');
+        }
+        html += '</details>';
+    });
+    box.innerHTML = html;
 }
-function filterRabiesAdmin(){ renderRabiesAdminList(); }
+function rabiesAdminInfo(s){
+    var links = [];
+    if(s.photoUrl) links.push('<a href="'+escapeHtml(s.photoUrl)+'" target="_blank" rel="noopener">📷 ดูรูป</a>');
+    if(s.lat && s.lng) links.push('<a href="https://www.google.com/maps?q='+encodeURIComponent(s.lat+','+s.lng)+'" target="_blank" rel="noopener">📍 พิกัด</a>');
+    if(s.phone) links.push('<a href="tel:'+escapeHtml(String(s.phone).replace(/[^0-9+]/g,''))+'">📞 '+escapeHtml(s.phone)+'</a>');
+    return '<div><b>🐾 '+escapeHtml(s.animal||'สุนัข')+'</b> · '+escapeHtml(rabiesFmtDate(s.timestamp)||'')+' · '+escapeHtml(s.name||'-')+'</div>'
+      + '<div style="color:#5d6785">📍 '+escapeHtml([s.place,s.community,s.center].filter(Boolean).join(' · ')||'-')+'</div>'
+      + (s.symptoms?'<div>อาการ: '+escapeHtml(s.symptoms)+'</div>':'')
+      + (s.note?'<div>เพิ่มเติม: '+escapeHtml(s.note)+'</div>':'')
+      + (links.length?'<div>'+links.join(' · ')+'</div>':'');
+}
+function rabiesAdminCard(s, withPill){
+    var rn = Number(s.rowNo)||0;
+    var st = String(s.status||'รอตรวจสอบ');
+    var opts = RABIES_STATUS_ORDER.map(function(o){
+        return '<option value="'+o+'"'+(o===st?' selected':'')+'>'+o+'</option>';
+    }).join('');
+    return '<div class="rabies-item" data-status="'+escapeHtml(st)+'">'
+      + rabiesAdminInfo(s)
+      + (withPill ? '<div style="margin-top:4px">สถานะ: '+rabiesStatusPill('ดำเนินการแล้ว', true)+'</div>' : '')
+      + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">'
+      + '<select id="rabiesSt_'+rn+'" style="flex:1;min-width:150px;margin-top:0">'+opts+'</select>'
+      + '<button type="button" class="mini-button primary" onclick="saveRabiesStatus('+rn+')">บันทึกสถานะ</button>'
+      + '</div></div>';
+}
 async function saveRabiesStatus(rowNo){
     var a = rabiesAdminCreds();
     if(!a){ rabiesAdminMsg('กรุณากรอกอีเมลและรหัสแอดมินก่อน'); return; }
@@ -4664,7 +4704,7 @@ async function saveRabiesStatus(rowNo){
         var rs = await fetch(GAS_URL, {method:'POST', body: JSON.stringify({action:'updateRabiesStatus', adminEmail:a.email, passcode:a.pass, rowNo:rowNo, status:st})});
         var rj = JSON.parse(await rs.text());
         if(rj && rj.status==='success'){
-            rabiesAdminMsg('✅ บันทึกแล้ว');
+            rabiesAdminMsg(st==='ดำเนินการแล้ว' ? '✅ ย้ายไปช่องดำเนินการแล้ว' : '✅ บันทึกแล้ว');
             var items = window.__rabiesAdminItems||[];
             for(var k=0;k<items.length;k++){ if(Number(items[k].rowNo)===Number(rowNo)) items[k].status=st; }
             renderRabiesAdminList();
@@ -5656,7 +5696,7 @@ window.loadMyRequests = async function(){
 try{
   var _showPage = window.showPage;
   window.showPage = function(name){
-    ['centerPage','formPage','searchPage','vaccinePage','adminPage','approvePage','mapPage','chartsPage','rabiesPage'].forEach(function(id){
+    ['centerPage','formPage','searchPage','vaccinePage','adminPage','approvePage','mapPage','chartsPage','rabiesPage','rabiesAdminPage'].forEach(function(id){
       var el = document.getElementById(id);
       if(!el) return;
       if(id === name){ el.classList.remove('page-hidden'); el.classList.add('page-visible'); }
