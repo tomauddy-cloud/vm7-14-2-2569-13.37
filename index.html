@@ -1,3 +1,4 @@
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
 
@@ -1471,7 +1472,7 @@ document.getElementById('recorderRole').addEventListener('change', function() {
 ===================================================== */
 
 const GAS_URL =
-"https://script.google.com/macros/s/AKfycbyKJA88HJ9icMzbQ59Y35glI3BoWLHU8ZkZh4XZPZoIOWTTM0TB8i1qfdnsHk9WdUkv/exec";
+"https://script.google.com/macros/s/AKfycbxk-TXuXMO8UWC-XFdQpF3XYTosk6ViR8DvTvxoWONYOIzl9h9lpeucSunaMcZ8aZKy/exec";
 
 /* =====================================================
    รายชื่อชุมชน
@@ -3090,10 +3091,11 @@ document
         const type =
             animalType.value;
 
-        const __needDetailTypes = ['สุนัขมีเจ้าของ','แมวมีเจ้าของ','สุนัขไม่มีเจ้าของ','แมวไม่มีเจ้าของ','โค','เป็ด','ไก่','สุกร','นก','แพะ','ม้า'];
-        const __needDetail = __needDetailTypes.indexOf(type) !== -1;
+        const __strict4 = ['สุนัขมีเจ้าของ','แมวมีเจ้าของ','สุนัขไม่มีเจ้าของ','แมวไม่มีเจ้าของ'];
+        const __isStrict4 = __strict4.indexOf(type) !== -1;
+        const __needDetail = __isStrict4;
 
-        if (__needDetail) {
+        if (__isStrict4) {
 
             const cards =
                 document.querySelectorAll(
@@ -3219,6 +3221,57 @@ document
                             `สัตว์ตัวที่ ${i + 1} : กรุณาเลือกผู้ฉีดยาคุม`
                         );
 
+                        return;
+                    }
+                }
+            }
+        } else if (type && type !== 'ไม่มี' && type !== 'อื่นๆโปรดระบุ') {
+            // สัตว์อื่น (โค/เป็ด/ไก่/สุกร/นก/แพะ/ม้า): ไม่บังคับชื่อ/อายุ/รูป — มีหรือไม่มีการ์ดก็บันทึกได้
+            // ตรวจแค่ความสอดคล้อง: ถ้าเลือก "เคยฉีดวัคซีน/ฉีดยาคุม" แล้วต้องกรอกข้อมูลให้ครบ
+            const __cards2 =
+                document.querySelectorAll(
+                    '.pet-card'
+                );
+            for (
+                let __k = 0;
+                __k < __cards2.length;
+                __k++
+            ) {
+                const __card2 = __cards2[__k];
+                if (
+                    __card2.querySelector(
+                        '.rabies'
+                    ).value ===
+                    'เคยฉีดวัคซีนพิษสุนัขบ้า'
+                ) {
+                    if (
+                        !__card2.querySelector(
+                            '.rabiesDate'
+                        ).value ||
+                        !__card2.querySelector(
+                            '.rabiesVet'
+                        ).value
+                    ) {
+                        alert(
+                            `สัตว์ตัวที่ ${__k + 1} : กรุณากรอกข้อมูลวัคซีนพิษสุนัขบ้าให้ครบ`
+                        );
+                        return;
+                    }
+                }
+                if (
+                    __card2.querySelector(
+                        '.sterilization'
+                    ).value ===
+                    'ฉีดยาคุม'
+                ) {
+                    if (
+                        !__card2.querySelector(
+                            '.contraceptiveVet'
+                        ).value
+                    ) {
+                        alert(
+                            `สัตว์ตัวที่ ${__k + 1} : กรุณาเลือกผู้ฉีดยาคุม`
+                        );
                         return;
                     }
                 }
@@ -3768,12 +3821,29 @@ document
             const __why = (err && err.name === 'SyntaxError')
                 ? 'เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ (ไม่ใช่ JSON — ตรวจการ Deploy ของ Apps Script)'
                 : 'ติดต่อเซิร์ฟเวอร์ไม่ได้ (เน็ตหลุดหรือเซิร์ฟเวอร์ไม่ตอบ)';
-            document.getElementById(
-                'status'
-            ).innerText =
-                __queued
-                    ? '📥 ' + __why + ' — เก็บลงกล่องขาออกแล้ว (' + outboxCount() + ' รายการ) ระบบจะส่งให้เองเมื่อเชื่อมต่อได้ หรือกดส่งที่หน้าค้นหา / แก้ไขข้อมูล'
-                    : '❌ ไม่สามารถเชื่อมต่อ Google Script (ถ้ามีรูปเยอะ ที่เก็บในเครื่องอาจเต็ม — ลองส่งทีละหลังหรือลดจำนวนสัตว์/รูป)';
+            if (__queued) {
+                document.getElementById(
+                    'status'
+                ).innerText =
+                    '📥 ' + __why + ' — เก็บลงกล่องขาออกแล้ว (' + outboxCount() + ' รายการ)';
+                try {
+                    document.getElementById('status').scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'center'
+                    });
+                } catch (e) {}
+                try {
+                    alert('📥 ' + __why + '\n\nเก็บลงกล่องขาออกแล้ว (' + outboxCount() + ' รายการ)\nกดตกลงเพื่อไปกล่องขาออกแล้วกดส่งอีกครั้ง');
+                } catch (e) {}
+                try {
+                    if (typeof openSearch === 'function') openSearch('outbox');
+                } catch (e) {}
+            } else {
+                document.getElementById(
+                    'status'
+                ).innerText =
+                    '❌ ไม่สามารถเชื่อมต่อ Google Script (ถ้ามีรูปเยอะ ที่เก็บในเครื่องอาจเต็ม — ลองส่งทีละหลังหรือลดจำนวนสัตว์/รูป)';
+            }
         } finally {
             const __saveBtn2 = document.getElementById('saveButton');
             if (__saveBtn2) __saveBtn2.disabled = false;
