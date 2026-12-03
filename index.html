@@ -577,9 +577,6 @@ button { min-height: 42px; touch-action: manipulation; }
 #searchPage { display: none; }
 #searchPage.page-hidden { display: none !important; }
 #searchPage.page-visible { display: block !important; }
-#statsPage { display: none; }
-#statsPage.page-hidden { display: none !important; }
-#statsPage.page-visible { display: block !important; }
 #vaccinePage { display: none; }
 #vaccinePage.page-hidden { display: none !important; }
 #vaccinePage.page-visible { display: block !important; }
@@ -612,13 +609,6 @@ button { min-height: 42px; touch-action: manipulation; }
 .mini-button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .mini-button.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
 .mini-button.danger { background: #a33; color: #fff; border-color: #a33; }
-.stat-hero { margin: 16px 0 6px; padding: 22px 16px; border-radius: 18px; text-align: center; color: #fff; background: linear-gradient(135deg, var(--brand-deep), var(--brand) 60%, var(--gold)); box-shadow: 0 8px 20px rgba(0,0,0,.12); }
-.stat-total { font-size: 52px; font-weight: 800; line-height: 1; }
-.stat-label { margin-top: 6px; font-size: 15px; opacity: .95; }
-.stat-row { margin: 12px 0; }
-.stat-top { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
-.stat-bar { height: 12px; border-radius: 999px; background: #e6eaf3; overflow: hidden; }
-.stat-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--gold), var(--brand)); }
 /* ===== ADD-ON v8: แจ้งเตือนวัคซีน + อนุมัติแก้ไข ===== */
 .vax-badge{display:inline-block;min-width:26px;padding:2px 8px;border-radius:999px;background:#c0392b;color:#fff;font-size:13px;font-weight:700;text-align:center}
 .vax-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
@@ -787,9 +777,6 @@ button { min-height: 42px; touch-action: manipulation; }
     </button>
     <button type="button" class="page-button" onclick="openSearch('outbox')">
         📥 กล่องขาออก (<span data-outbox-count>0</span>)
-    </button>
-    <button type="button" class="page-button" onclick="openStats()">
-        🏅 ผลงานรายบุคคล
     </button>
     <button type="button" class="page-button" onclick="openVaccine()">
         💉 เตือนครบรอบวัคซีน <span data-vax-count></span>
@@ -1140,35 +1127,6 @@ button { min-height: 42px; touch-action: manipulation; }
 </main>
 </div>
 
-<div id="statsPage" class="page-hidden">
-
-<main>
-
-<button
-    type="button"
-    class="page-button back-button"
-    onclick="backToCenter()">
-    ← กลับ
-</button>
-
-<h2>🏅 ผลงานรายบุคคล</h2>
-<p class="house-map-help">กรอกชื่อ-นามสกุลของผู้บันทึก เพื่อดูว่าสำรวจไปแล้วกี่บ้านเลขที่</p>
-
-<section class="search-panel" aria-label="กรอกเลขผู้สำรวจ">
-<label>ชื่อ-นามสกุลผู้บันทึก</label>
-<input id="statRecorderName" maxlength="100" placeholder="เช่น สมชาย ใจดี">
-<div class="house-map-actions">
-<button type="button" class="secondary" onclick="renderIndividualLocal()">ดูในเครื่องนี้</button>
-<button type="button" onclick="loadSurveyorFromServer()">โหลดจากเซิร์ฟเวอร์</button>
-</div>
-</section>
-
-<p id="statMsg" class="house-map-message"></p>
-<div id="statResults"></div>
-
-</main>
-</div>
-
 <div id="searchPage" class="page-hidden">
 
 <main>
@@ -1184,7 +1142,7 @@ button { min-height: 42px; touch-action: manipulation; }
 
 <section class="search-panel" id="outboxSection" aria-label="กล่องขาออก">
 <h3>📥 กล่องขาออก (<span data-outbox-count>0</span> รายการ)</h3>
-<p class="house-map-help">บันทึกตอนไม่มีเน็ตจะถูกเก็บไว้ที่นี่ กลับมามีเน็ตแล้วกดส่ง หรือระบบจะส่งให้อัตโนมัติ</p>
+<p class="house-map-help">เมื่อเชื่อมต่อเครือข่ายอินเทอร์เน็ตอีกครั้ง ระบบจะบันทึกข้อมูลให้อัตโนมัติ หรือผู้สำรวจสามารถตรวจสอบข้อมูลได้อีกครั้งในกล่องขาออกและกดส่งรายการค้างทั้งหมดตอนนี้</p>
 <div class="house-map-actions">
 <button type="button" onclick="syncOutbox()">ส่งรายการค้างทั้งหมดตอนนี้</button>
 </div>
@@ -1664,8 +1622,6 @@ function openForm(center) {
 
     var __searchPageEl = document.getElementById('searchPage');
     if (__searchPageEl) { __searchPageEl.classList.remove('page-visible'); __searchPageEl.classList.add('page-hidden'); }
-    var __statsPageEl = document.getElementById('statsPage');
-    if (__statsPageEl) { __statsPageEl.classList.remove('page-visible'); __statsPageEl.classList.add('page-hidden'); }
     var __vaxPageEl = document.getElementById('vaccinePage');
     if (__vaxPageEl) { __vaxPageEl.classList.remove('page-visible'); __vaxPageEl.classList.add('page-hidden'); }
     var __adminPageEl = document.getElementById('adminPage');
@@ -1705,8 +1661,6 @@ function backToCenter() {
     if (typeof exitEditMode === 'function') exitEditMode();
     var __searchPageEl2 = document.getElementById('searchPage');
     if (__searchPageEl2) { __searchPageEl2.classList.remove('page-visible'); __searchPageEl2.classList.add('page-hidden'); }
-    var __statsPageEl2 = document.getElementById('statsPage');
-    if (__statsPageEl2) { __statsPageEl2.classList.remove('page-visible'); __statsPageEl2.classList.add('page-hidden'); }
     var __vaxPageEl2 = document.getElementById('vaccinePage');
     if (__vaxPageEl2) { __vaxPageEl2.classList.remove('page-visible'); __vaxPageEl2.classList.add('page-hidden'); }
     var __adminPageEl2 = document.getElementById('adminPage');
@@ -4031,7 +3985,7 @@ window.addEventListener('error', function(ev) {
 
 function showPage(name) {
     try { diagTrace('showPage → ' + name); } catch (e) {}
-    ['centerPage', 'formPage', 'searchPage', 'statsPage', 'vaccinePage', 'adminPage', 'approvePage', 'mapPage', 'chartsPage', 'rabiesPage'].forEach(function(id) {
+    ['centerPage', 'formPage', 'searchPage', 'vaccinePage', 'adminPage', 'approvePage', 'mapPage', 'chartsPage', 'rabiesPage'].forEach(function(id) {
         const el = document.getElementById(id);
         if (!el) return;
         if (id === name) {
@@ -4421,15 +4375,6 @@ async function loadHouseFromServer() {
     } catch (e) {
         setSearchMsg('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่');
     }
-}
-
-function openStats() {
-    setStatMsg('');
-    const rb = document.getElementById('statResults');
-    rb.innerHTML = '';
-    rb.hidden = true;
-    showPage('statsPage');
-    window.scrollTo(0, 0);
 }
 
 function openSurveyMap() {
@@ -4851,91 +4796,6 @@ async function submitRabies() {
     }
     try{ rec.sent = (__rabiesSent === true); saveRabiesLocal(rec); var __cp = document.getElementById('rabiesCheckPhone'); if(__cp && !__cp.value) __cp.value = phone; }catch(__e){}
     renderRabiesList();
-}
-
-/* ---------- ผลงานรายบุคคล (ตามเลขบัตรผู้สำรวจ) ---------- */
-
-function normStatName(s) {
-    return String(s || '').replace(/\s+/g, ' ').trim();
-}
-
-function statRecorderNameValue() {
-    return normStatName(document.getElementById('statRecorderName').value);
-}
-
-function setStatMsg(t) {
-    const el = document.getElementById('statMsg');
-    if (!el) return;
-    el.textContent = t;
-    el.hidden = !t;
-}
-
-function renderIndividualLocal() {
-    const sid = statRecorderNameValue();
-    if (!sid) { setStatMsg('กรุณากรอกชื่อ-นามสกุลผู้บันทึก'); return; }
-    const box = loadRecordCache();
-    const seen = {};
-    Object.keys(box).forEach(function(k) {
-        const rec = box[k] && box[k].record;
-        if (rec && normStatName(rec.recorderName) === sid) {
-            const hk = (rec.community || '') + '|' + ((rec.address && rec.address.addrNo) || '');
-            seen[hk] = rec.community;
-        }
-    });
-    renderStatResult(sid, seen, 'ในเครื่องนี้');
-}
-
-function renderStatResult(sid, seenMap, src) {
-    const box = document.getElementById('statResults');
-    const keys = Object.keys(seenMap);
-    const byComm = {};
-    keys.forEach(function(hk) {
-        const c = seenMap[hk] || '-';
-        byComm[c] = (byComm[c] || 0) + 1;
-    });
-    box.innerHTML = '';
-    box.hidden = true;
-    if (!keys.length) {
-        setStatMsg('ไม่พบผลงานของชื่อนี้ (' + src + ')');
-        return;
-    }
-    setStatMsg(sid + ' (' + src + ')');
-    const max = Math.max.apply(null, Object.keys(byComm).map(function(c) { return byComm[c]; }));
-    let rows = '';
-    Object.keys(byComm).sort(function(a, b) { return a.localeCompare(b, 'th'); }).forEach(function(c) {
-        const n = byComm[c];
-        const pct = Math.round(n / max * 100);
-        rows += '<div class="stat-row"><div class="stat-top"><span>' + c + '</span><span>' +
-            n + ' หลัง</span></div>' +
-            '<div class="stat-bar"><div class="stat-fill" style="width:' + pct + '%"></div></div></div>';
-    });
-    box.hidden = false;
-    box.innerHTML = '<div class="stat-hero"><div class="stat-total">' + keys.length + '</div>' +
-        '<div class="stat-label">บ้านเลขที่ที่สำรวจแล้ว</div></div>' + rows;
-}
-
-async function loadSurveyorFromServer() {
-    const sid = statRecorderNameValue();
-    if (!sid) { setStatMsg('กรุณากรอกชื่อ-นามสกุลผู้บันทึก'); return; }
-    setStatMsg('กำลังโหลดจากเซิร์ฟเวอร์…');
-    try {
-        const res = await fetch(GAS_URL, {method: 'POST', body: JSON.stringify({
-            action: 'getSurveyorStats', recorderName: sid})});
-        const result = JSON.parse(await res.text());
-        const d = (result && typeof result.message === 'object') ? result.message : null;
-        if (!result || result.status !== 'success' || !d || typeof d.totalHouses !== 'number') {
-            const msg = (result && typeof result.message === 'string') ? result.message : 'ไม่ทราบสาเหตุ';
-            setStatMsg((function(raw){ if(isLegacyGasMsg(raw)) return 'โหลดไม่สำเร็จ'; return 'โหลดไม่สำเร็จ: ' + raw; })(msg));
-            return;
-        }
-        const seen = {};
-        (d.houses || []).forEach(function(h) {
-            seen[h.community + '|' + h.addrNo] = h.community;
-        });
-        renderStatResult(sid, seen, 'รวมทุกเครื่อง');
-    } catch (e) {
-        setStatMsg('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่');
-    }
 }
 
 /* ถอด/เสียบแผงแผนที่ (โหมดแก้ไขถอดทิ้งเลย ไม่ใช่แค่ซ่อน) */
@@ -5796,7 +5656,7 @@ window.loadMyRequests = async function(){
 try{
   var _showPage = window.showPage;
   window.showPage = function(name){
-    ['centerPage','formPage','searchPage','statsPage','vaccinePage','adminPage','approvePage','mapPage','chartsPage','rabiesPage'].forEach(function(id){
+    ['centerPage','formPage','searchPage','vaccinePage','adminPage','approvePage','mapPage','chartsPage','rabiesPage'].forEach(function(id){
       var el = document.getElementById(id);
       if(!el) return;
       if(id === name){ el.classList.remove('page-hidden'); el.classList.add('page-visible'); }
