@@ -907,7 +907,7 @@ button { min-height: 42px; touch-action: manipulation; }
  <label class="pm-opt"><input type="radio" name="otherPetPhotoMode" value="new"> อัปโหลดรูปใหม่</label>
  </div>
  <input type="file" id="otherPetPhoto" accept="image/*">
- <p class="house-map-help" style="margin:6px 0 0">📷 ถ่ายรูปใหม่ หรือเลือกจากคลังภาพก็ได้ (ไม่บังคับ — ต่างจากสุนัข/แมวมีเจ้าของที่ต้องมีรูป)</p>
+ <p class="house-map-help" style="margin:6px 0 0">📷 แตะเพื่อถ่ายรูปใหม่ หรือเลือกจากคลังภาพ (ไม่บังคับ — ต่างจากสุนัข/แมวมีเจ้าของที่ต้องมีรูป)</p>
  </div>
  </div>
 
@@ -975,7 +975,7 @@ button { min-height: 42px; touch-action: manipulation; }
     id="ownerPhoto"
     accept="image/*"
     required>
-<p class="house-map-help" style="margin:6px 0 0">📷 กดแล้วเลือกได้ทั้งถ่ายรูปใหม่ หรือเลือกจากคลังภาพ</p>
+<p class="house-map-help" style="margin:6px 0 0">📷 แตะเพื่อถ่ายรูปใหม่ หรือเลือกจากคลังภาพ</p>
 
 </div>
 
@@ -2417,7 +2417,7 @@ function createPetCard(no) {
     type="file"
     class="petPhoto"
     accept="image/*">
-<p class="house-map-help" style="margin:6px 0 0">📷 ถ่ายรูปใหม่ หรือเลือกจากคลังภาพก็ได้</p>
+<p class="house-map-help" style="margin:6px 0 0">📷 แตะเพื่อถ่ายรูปใหม่ หรือเลือกจากคลังภาพ</p>
 
 </div>
 `;
@@ -4974,6 +4974,12 @@ var __draftTimer = null;
 
 function draftField(id) { var el = document.getElementById(id); return el ? el.value : ''; }
 
+function currentVisiblePage() {
+    var ids = ['centerPage', 'formPage', 'searchPage', 'vaccinePage', 'adminPage', 'approvePage', 'mapPage', 'chartsPage', 'rabiesPage', 'rabiesAdminPage'];
+    for (var i = 0; i < ids.length; i++) { var el = document.getElementById(ids[i]); if (el && el.classList.contains('page-visible')) return ids[i]; }
+    return '';
+}
+
 function collectSurveyDraft() {
     try {
         if (window.__surveyEdit) return null;
@@ -4982,13 +4988,16 @@ function collectSurveyDraft() {
             var q = function(s) { var el = card.querySelector(s); return el ? el.value : ''; };
             pets.push({name:q('.petName'), gender:q('.gender'), ageYear:q('.ageYear'), ageMonth:q('.ageMonth'), color:q('.color'), sterilization:q('.sterilization'), contraceptiveDate:q('.contraceptiveDate'), contraceptiveVet:q('.contraceptiveVet'), contraceptiveVetName:q('.contraceptiveVetName'), rabies:q('.rabies'), rabiesDate:q('.rabiesDate'), rabiesVet:q('.rabiesVet'), rabiesVetName:q('.rabiesVetName'), raisingStyle:q('.raising'), raisingLocation:q('.location')});
         });
-        return {centerId:draftField('centerId'), community:draftField('communitySelect'), animalType:draftField('animalType'), otherAnimalType:draftField('otherAnimalType'), otherAnimalQty:draftField('otherAnimalQty'), petQty:draftField('petQty'), recorderName:draftField('recorderName'), recorderRole:draftField('recorderRole'), citizenId:draftField('citizenId'), ownerName:draftField('ownerName'), addrNo:draftField('addrNo'), road:draftField('road'), soi:draftField('soi'), phone:draftField('phone'), homePhone:draftField('homePhone'), raisingPlace:draftField('raisingPlace'), pets:pets, savedAt:Date.now()};
+        return {centerId:draftField('centerId'), community:draftField('communitySelect'), animalType:draftField('animalType'), otherAnimalType:draftField('otherAnimalType'), otherAnimalQty:draftField('otherAnimalQty'), petQty:draftField('petQty'), recorderName:draftField('recorderName'), recorderRole:draftField('recorderRole'), surveyorId:draftField('surveyorId'), citizenId:draftField('citizenId'), ownerName:draftField('ownerName'), addrNo:draftField('addrNo'), road:draftField('road'), soi:draftField('soi'), subdistrict:draftField('subdistrict'), district:draftField('district'), province:draftField('province'), phone:draftField('phone'), homePhone:draftField('homePhone'), raisingPlace:draftField('raisingPlace'), houseLat:draftField('houseLat'), houseLng:draftField('houseLng'), pinConfirmed:!!(document.getElementById('pinConfirmed') && document.getElementById('pinConfirmed').checked), pets:pets, page:currentVisiblePage(), scrollY:(window.scrollY || window.pageYOffset || 0), savedAt:Date.now()};
     } catch (e) { return null; }
 }
 
 function draftHasContent(d) {
     if (!d) return false;
-    return !!(d.recorderName || d.ownerName || d.addrNo || d.phone || d.citizenId || d.community || (d.pets && d.pets.length));
+    return !!(d.recorderName || d.ownerName || d.addrNo || d.phone || d.citizenId ||
+        d.community || d.otherAnimalType || d.road || d.soi || d.subdistrict ||
+        d.district || d.province || d.houseLat || d.houseLng ||
+        (d.pets && d.pets.length));
 }
 
 function saveSurveyDraftNow() {
@@ -5003,16 +5012,43 @@ function saveSurveyDraftNow() {
 }
 
 function scheduleSurveyDraftSave() {
-    try { if (__draftTimer) clearTimeout(__draftTimer); __draftTimer = setTimeout(saveSurveyDraftNow, 800); } catch (e) {}
+    try { if (__draftTimer) clearTimeout(__draftTimer); __draftTimer = setTimeout(saveSurveyDraftNow, 250); } catch (e) {}
 }
 
 function clearSurveyDraft() { try { localStorage.removeItem(SURVEY_DRAFT_KEY); } catch (e) {} }
 
+/* บันทึกร่างทันทีเมื่อกด back สลับแอป ปิดแท็บ หรือ Android พักหน้าเว็บ */
+function flushSurveyDraftSave() {
+    try { if (__draftTimer) { clearTimeout(__draftTimer); __draftTimer = null; } } catch (e) {}
+    try { saveSurveyDraftNow(); } catch (e) {}
+}
+try {
+    if (!window.__draftLifecycleOn) {
+        window.__draftLifecycleOn = true;
+        window.addEventListener('pagehide', flushSurveyDraftSave, true);
+        window.addEventListener('popstate', flushSurveyDraftSave, true);
+    }
+} catch (e) {}
 try {
     if (!window.__draftListenerOn) {
         window.__draftListenerOn = true;
         document.addEventListener('input', function(e) { try { if (e.target && e.target.closest && e.target.closest('#surveyForm')) scheduleSurveyDraftSave(); } catch (_) {} });
         document.addEventListener('change', function(e) { try { if (e.target && e.target.closest && e.target.closest('#surveyForm')) scheduleSurveyDraftSave(); } catch (_) {} });
+        /* จำตำแหน่งที่เลื่อนถึง + เซฟก่อนแอปโดนปิด/หลุด */
+        window.addEventListener('scroll', function() { try { scheduleSurveyDraftSave(); } catch (_) {} }, {passive: true});
+        document.addEventListener('visibilitychange', function() { try { if (document.hidden) saveSurveyDraftNow(); } catch (_) {} });
+        /* กด back / ปิดแท็บโดยไม่ตั้งใจ: เตือนก่อนออกถ้ามีข้อมูลที่ยังไม่เซฟ */
+        window.addEventListener('beforeunload', function(e) {
+            try {
+                if (window.__surveyEdit) return;
+                var cur = collectSurveyDraft();
+                if (!draftHasContent(cur)) return;
+                var raw = null; try { raw = localStorage.getItem(SURVEY_DRAFT_KEY); } catch (_) {}
+                var saved = null; try { saved = raw && JSON.parse(raw); } catch (_) {}
+                var core = function(d) { if (!d) return ''; var c = {}; for (var k in d) { if (k === 'savedAt' || k === 'scrollY' || k === 'page') continue; c[k] = d[k]; } return JSON.stringify(c); };
+                if (!saved || core(saved) !== core(cur)) { e.preventDefault(); e.returnValue = ''; }
+            } catch (_) {}
+        });
     }
 } catch (e) {}
 
@@ -5067,6 +5103,32 @@ function offerDraftRestore(center) {
         document.getElementById('phone').value = d.phone || '';
         document.getElementById('homePhone').value = d.homePhone || '';
         setSelectValue(document.getElementById('raisingPlace'), d.raisingPlace);
+        document.getElementById('subdistrict').value = d.subdistrict || '';
+        document.getElementById('district').value = d.district || '';
+        document.getElementById('province').value = d.province || '';
+        document.getElementById('surveyorId').value = d.surveyorId || '';
+        /* กลับไปจุดเดิมที่กรอกค้างไว้ */
+        var __sy = Math.max(0, parseInt(d.scrollY || '0', 10) || 0);
+        requestAnimationFrame(function() { setTimeout(function() { try { window.scrollTo(0, __sy); } catch (e) {} }, 200); });
+        try { var __st = document.getElementById('status'); if (__st) __st.innerText = 'กลับมาต่อจากร่างเดิมแล้ว (เลื่อนมาที่จุดเดิม + คืนหมุดแผนที่ให้) — รูปถ่ายต้องใส่ใหม่'; } catch (e) {}
+        /* คืนหมุดแผนที่จากร่าง (แผนที่อาจยังโหลดอยู่ ให้ย้ายกลับหลังโหลดเสร็จ) */
+        try {
+            document.getElementById('houseLat').value = d.houseLat || '';
+            document.getElementById('houseLng').value = d.houseLng || '';
+            var __pinR = document.getElementById('pinConfirmed');
+            if (__pinR) __pinR.checked = !!d.pinConfirmed;
+            if (d.houseLat && d.houseLng) {
+                setTimeout(function() {
+                    try {
+                        if (typeof setSelectedHouseLocation === 'function') {
+                            setSelectedHouseLocation(Number(d.houseLat), Number(d.houseLng), 'loaded');
+                            var __pcA = document.getElementById('pinConfirmed');
+                            if (__pcA) __pcA.checked = !!d.pinConfirmed;
+                        }
+                    } catch (e) {}
+                }, 700);
+            }
+        } catch (e) {}
     } catch (e) {}
 }
 
