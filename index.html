@@ -841,6 +841,8 @@ button { min-height: 42px; touch-action: manipulation; }
 
 <form id="surveyForm" novalidate>
 
+<p class="req-note"><span class="req-star">*</span> จำเป็นต้องกรอก (ไม่กรอกจะกดบันทึกไม่ได้)</p>
+
 <input type="hidden" id="centerId">
 <input type="hidden" id="centerName">
 
@@ -913,7 +915,7 @@ button { min-height: 42px; touch-action: manipulation; }
 
 <div id="petQtyBox">
 
-<label>จำนวนสัตว์เลี้ยง</label>
+<label>จำนวนสัตว์เลี้ยง <span class="req-star">*</span></label>
 
 <input
     type="number"
@@ -930,11 +932,11 @@ button { min-height: 42px; touch-action: manipulation; }
 ข้อมูลเจ้าของสัตว์
 </h3>
 
-<label>ชื่อเจ้าของสัตว์ (ชื่อ-นามสกุล)</label>
+<label>ชื่อเจ้าของสัตว์ (ชื่อ-นามสกุล) <span class="req-star">*</span></label>
 <input type="text" id="ownerName" required>
 
 <label>
-หมายเลขบัตรประชาชน เจ้าของสัตว์เลี้ยง (13 หลัก)
+หมายเลขบัตรประชาชน เจ้าของสัตว์เลี้ยง (13 หลัก) <span class="req-star">*</span>
 </label>
 
 <input
@@ -948,7 +950,7 @@ button { min-height: 42px; touch-action: manipulation; }
 <div class="owner-photo-wrap">
 
 <label>
-ถ่ายภาพเจ้าของสัตว์
+ถ่ายภาพเจ้าของสัตว์ หรือเลือกรูปจากคลังภาพ <span class="req-star">*</span>
 </label>
 
 <img
@@ -963,6 +965,8 @@ button { min-height: 42px; touch-action: manipulation; }
 .photo-mode-box label.pm-opt:has(input:checked){border-color:#8e44ad;background:#efe7fb}
 .photo-mode-box input[type=radio]{width:14px;height:14px;margin:0;accent-color:#8e44ad;flex-shrink:0}
 .photo-mode-box[hidden]{display:none !important}
+.req-star{color:#d32f2f;font-weight:700;margin-left:2px}
+.req-note{margin:8px 0;padding:8px 10px;background:#fdecea;border:1px solid #f5b7b1;border-radius:10px;font-size:13px;color:#7b241c}
 </style>
 <div id="ownerPhotoChoiceBox" class="photo-mode-box" hidden>
   <div class="pm-title">📷 รูปเจ้าของ</div>
@@ -981,7 +985,7 @@ button { min-height: 42px; touch-action: manipulation; }
 
 
 <section class="house-map-panel" id="houseMapPanel" aria-labelledby="houseMapHeading">
-  <h3 id="houseMapHeading">เลือกตำแหน่งบ้านที่สำรวจ</h3>
+  <h3 id="houseMapHeading">เลือกตำแหน่งบ้านที่สำรวจ <span class="req-star">*</span></h3>
   <p class="house-map-help">กดใช้ GPS เมื่ออยู่หน้าบ้าน (คลาดเคลื่อนเท่าไรก็บันทึกได้) หรือแตะบนแผนที่/ลากหมุดให้ตรงตัวบ้านก่อนบันทึก จากนั้นกรอกบ้านเลขที่</p>
   <div class="house-map-actions">
     <button type="button" onclick="useCurrentGPS()">📍 ใช้ตำแหน่ง GPS ปัจจุบัน</button>
@@ -1009,7 +1013,7 @@ button { min-height: 42px; touch-action: manipulation; }
   <div id="houseMapCoords" class="house-map-coords">ยังไม่ได้เลือกพิกัด</div>
   <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px;background:#fff8e1;border:1px solid #e3a72f;border-radius:10px;font-weight:600">
     <input type="checkbox" id="pinConfirmed" style="width:20px;height:20px;margin-top:2px;flex-shrink:0">
-    <span>ฉันตรวจสอบแล้วว่าหมุดตรงตัวบ้านจริง (ซูมแผนที่ดาวเทียมดูหลังคาแล้ว) — ติ๊กก่อนบันทึกทุกครั้ง</span>
+    <span>ฉันตรวจสอบแล้วว่าหมุดตรงตัวบ้านจริง (ซูมแผนที่ดาวเทียมดูหลังคาแล้ว) — ติ๊กก่อนบันทึกทุกครั้ง <span class="req-star">*</span></span>
   </label>
   <div id="mapToast" role="status" aria-live="polite"></div>
 </section>
@@ -1017,7 +1021,7 @@ button { min-height: 42px; touch-action: manipulation; }
 <input type="hidden" id="houseLat" name="houseLat">
 <input type="hidden" id="houseLng" name="houseLng">
 
-<label>บ้านเลขที่ เจ้าของสัตว์เลี้ยง</label>
+<label>บ้านเลขที่ เจ้าของสัตว์เลี้ยง <span class="req-star">*</span></label>
 <input id="addrNo" required>
 
 <label>ถนน</label>
@@ -1095,7 +1099,7 @@ button { min-height: 42px; touch-action: manipulation; }
 <h3 style="margin-top:20px">ข้อมูลผู้บันทึก</h3>
 
 <label>
-ผู้บันทึกข้อมูล/ผู้สำรวจข้อมูล(ชื่อ-นามสกุล)
+ผู้บันทึกข้อมูล/ผู้สำรวจข้อมูล(ชื่อ-นามสกุล) <span class="req-star">*</span>
 </label>
 
 <input type="text" id="recorderName" required>
@@ -2281,7 +2285,7 @@ function createPetCard(no) {
 
 <strong>สัตว์ตัวที่ ${no}</strong>
 
-<label>ชื่อสัตว์</label>
+<label>ชื่อสัตว์ <span class="req-star">*</span></label>
 <input class="petName">
 
 <label>เพศ</label>
@@ -2292,11 +2296,12 @@ function createPetCard(no) {
 <option>ไม่ระบุ</option>
 </select>
 
-<label>อายุ (ปี)</label>
+<label>อายุ (ปี) <span class="req-star">*</span></label>
 <input type="number" class="ageYear" min="0">
 
-<label>อายุ (เดือน)</label>
+<label>อายุ (เดือน) <span class="req-star">*</span></label>
 <input type="number" class="ageMonth" min="0" max="11">
+<p class="house-map-help" style="margin:2px 0 0">กรอกปีหรือเดือนอย่างน้อย 1 ช่อง</p>
 
 <label>สี / ตำหนิ</label>
 <input class="color">
@@ -2311,10 +2316,10 @@ function createPetCard(no) {
 
 <div class="contraceptiveBox" style="display:none">
 
-<label>วันที่ฉีดยาคุม</label>
+<label>วันที่ฉีดยาคุม <span class="req-star">*</span></label>
 <input type="date" class="contraceptiveDate">
 
-<label>ผู้ฉีดยาคุม</label>
+<label>ผู้ฉีดยาคุม <span class="req-star">*</span></label>
 
 <select class="contraceptiveVet">
 
@@ -2351,10 +2356,10 @@ function createPetCard(no) {
 
 <div class="rabiesBox" style="display:none">
 
-<label>วันที่ฉีดวัคซีนพิษสุนัขบ้าล่าสุด</label>
+<label>วันที่ฉีดวัคซีนพิษสุนัขบ้าล่าสุด <span class="req-star">*</span></label>
 <input type="date" class="rabiesDate">
 
-<label>สัตวแพทย์ผู้ฉีดวัคซีนพิษสุนัขบ้า</label>
+<label>สัตวแพทย์ผู้ฉีดวัคซีนพิษสุนัขบ้า <span class="req-star">*</span></label>
 
 <select class="rabiesVet">
 
@@ -2402,7 +2407,7 @@ function createPetCard(no) {
     class="petPhotoBox"
     style="margin-top:10px">
 
-<label>ถ่ายภาพสัตว์เลี้ยง</label>
+<label>ถ่ายภาพสัตว์เลี้ยง หรือเลือกรูปจากคลังภาพ <span class="req-star">*</span></label>
 
 <img
     class="petPhotoPreview photo-preview">
@@ -2945,6 +2950,47 @@ document
    ส่งข้อมูล
 ===================================================== */
 
+/* ป๊อปอัพตอนกดบันทึก (กันกดซ้ำ + เห็นสถานะชัด) */
+function __showSavePopupBase(innerHtml) {
+    try {
+        __hideSavePopup();
+        if (!document.getElementById('savePopCss')) {
+            var st = document.createElement('style');
+            st.id = 'savePopCss';
+            st.textContent = '#__savePop{position:fixed;inset:0;z-index:100002;display:flex;align-items:center;justify-content:center;background:rgba(10,14,28,.6);padding:18px}'
+                + '#__savePopBox{width:min(400px,100%);background:#fff;border-radius:16px;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35)}'
+                + '#__savePopMsg{font-size:17px;font-weight:700;line-height:1.8;color:#1c2a4a;margin:0;white-space:pre-line}'
+                + '#__savePopSpin{width:44px;height:44px;margin:0 auto 12px;border:5px solid #dfe7f3;border-top-color:#1c7a3d;border-radius:50%;animation:__saveSpin 1s linear infinite}'
+                + '@keyframes __saveSpin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}'
+                + '#__savePopOk{margin-top:14px;border:0;border-radius:10px;background:#1c7a3d;color:#fff;font:inherit;font-weight:700;font-size:16px;padding:12px 36px;cursor:pointer;min-height:48px}'
+                + '#__savePopOk.err{background:#b3261e}';
+            (document.head || document.body).appendChild(st);
+        }
+        var ov = document.createElement('div');
+        ov.id = '__savePop';
+        ov.innerHTML = '<div id="__savePopBox">' + innerHtml + '</div>';
+        ov.addEventListener('click', function(e) {
+            try { if (e.target === ov && document.getElementById('__savePopOk')) __hideSavePopup(); } catch (e2) {}
+        });
+        document.body.appendChild(ov);
+        var btn = document.getElementById('__savePopOk');
+        if (btn) btn.addEventListener('click', function() { try { __hideSavePopup(); } catch (e) {} });
+    } catch (e) {}
+}
+function __hideSavePopup() {
+    try { var m = document.getElementById('__savePop'); if (m) m.remove(); } catch (e) {}
+}
+function __savePopupWait() {
+    __showSavePopupBase('<div id="__savePopSpin"></div><div id="__savePopMsg">⏳ กำลังบันทึกข้อมูลกรุณารอสักครู่</div>');
+}
+function __savePopupResult(ok, text) {
+    try {
+        __showSavePopupBase('<div id="__savePopMsg"></div><div><button id="__savePopOk" type="button"' + (ok ? '' : ' class="err"') + '>ตกลง</button></div>');
+        var m = document.getElementById('__savePopMsg');
+        if (m) m.textContent = (ok ? '✅ ' : '') + text;
+    } catch (e) {}
+}
+
 document
 .getElementById('surveyForm')
 .addEventListener(
@@ -3040,6 +3086,14 @@ document
             );
 
             citizen.focus();
+            return;
+        }
+
+        /* บ้านเลขที่ (บังคับ — เดิมไม่มีด่านตรวจ) */
+        const addrNoEl = document.getElementById('addrNo');
+        if (!addrNoEl || !addrNoEl.value.trim()) {
+            alert('กรุณากรอกบ้านเลขที่ เจ้าของสัตว์เลี้ยง');
+            if (addrNoEl) addrNoEl.focus();
             return;
         }
 
@@ -3259,6 +3313,19 @@ document
 
                     if (
                         !card.querySelector(
+                            '.contraceptiveDate'
+                        ).value
+                    ) {
+
+                        alert(
+                            `สัตว์ตัวที่ ${i + 1} : กรุณากรอกวันที่ฉีดยาคุม`
+                        );
+
+                        return;
+                    }
+
+                    if (
+                        !card.querySelector(
                             '.contraceptiveVet'
                         ).value
                     ) {
@@ -3310,6 +3377,16 @@ document
                     ).value ===
                     'ฉีดยาคุม'
                 ) {
+                    if (
+                        !__card2.querySelector(
+                            '.contraceptiveDate'
+                        ).value
+                    ) {
+                        alert(
+                            `สัตว์ตัวที่ ${__k + 1} : กรุณากรอกวันที่ฉีดยาคุม`
+                        );
+                        return;
+                    }
                     if (
                         !__card2.querySelector(
                             '.contraceptiveVet'
@@ -3671,6 +3748,7 @@ document
             '⏳ กำลังบันทึกข้อมูล...';
         const __saveBtn = document.getElementById('saveButton');
         if (__saveBtn) __saveBtn.disabled = true;
+        try { __savePopupWait(); } catch (e) {}
 
 
         try {
@@ -3713,9 +3791,7 @@ document
                     window.__surveyEdit ? 'ส่งคำขอแก้ไขแล้ว รอแอดมินอนุมัติ' : 'บันทึกข้อมูลสำเร็จ';
 
 
-                alert(
-                    window.__surveyEdit ? 'ส่งคำขอแก้ไขแล้ว รอแอดมินอนุมัติ' : 'บันทึกข้อมูลสำเร็จ'
-                );
+                try { __savePopupResult(true, window.__surveyEdit ? 'ส่งคำขอแก้ไขแล้ว รอแอดมินอนุมัติ' : 'บันทึกข้อมูลสำเร็จ'); } catch (e) {}
 
 
                 /* รีเซ็ตฟอร์ม */
@@ -3829,7 +3905,7 @@ document
                     );
 
                 try {
-                    alert(
+                    __savePopupResult(false,
                         '⚠️ ' + __errPrefix.slice(2) + '\n\n' +
                         __errInfo.text +
                         (
@@ -3879,7 +3955,7 @@ document
                     });
                 } catch (e) {}
                 try {
-                    alert('📥 ' + __why + '\n\nเก็บลงกล่องขาออกแล้ว (' + outboxCount() + ' รายการ)\nกดตกลงเพื่อไปกล่องขาออกแล้วกดส่งอีกครั้ง');
+                    __savePopupResult(false, '📥 ' + __why + '\n\nเก็บลงกล่องขาออกแล้ว (' + outboxCount() + ' รายการ)');
                 } catch (e) {}
                 try {
                     if (typeof openSearch === 'function') openSearch('outbox');
@@ -3889,6 +3965,7 @@ document
                     'status'
                 ).innerText =
                     '❌ ไม่สามารถเชื่อมต่อ Google Script (ถ้ามีรูปเยอะ ที่เก็บในเครื่องอาจเต็ม — ลองส่งทีละหลังหรือลดจำนวนสัตว์/รูป)';
+                try { __savePopupResult(false, 'ไม่สามารถเชื่อมต่อ Google Script (ถ้ามีรูปเยอะ ที่เก็บในเครื่องอาจเต็ม — ลองส่งทีละหลังหรือลดจำนวนสัตว์/รูป)'); } catch (e) {}
             }
         } finally {
             const __saveBtn2 = document.getElementById('saveButton');
