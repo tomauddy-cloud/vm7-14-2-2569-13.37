@@ -2759,254 +2759,6 @@ ownerPhoto.addEventListener(
 /* =====================================================
    การ์ดเลือกวิธีแนบรูป (ถ่ายรูปด้วยกล้อง / เลือกรูปจากเครื่อง)
 ===================================================== */
-/* ตัวช่วยอ่านรูปจาก 2 ช่อง (แกลเลอรี + กล้อง) — รองรับ LINE Android/iOS ที่ DataTransfer ใช้ไม่ได้ */
-function __pickPhotoFile(mainInput) {
-    try {
-        if (mainInput && mainInput.__capturedFile) return mainInput.__capturedFile;
-        if (mainInput && mainInput.files && mainInput.files[0]) return mainInput.files[0];
-        if (mainInput && mainInput.__camInput && mainInput.__camInput.files && mainInput.__camInput.files[0]) return mainInput.__camInput.files[0];
-    } catch (e) {}
-    return null;
-}
-function __hasPhoto(mainInput) { return !!__pickPhotoFile(mainInput); }
-function __clearPhotoInputs(mainInput) {
-    try { if (mainInput) mainInput.__capturedFile = null; } catch (e) {}
-    try { if (mainInput) mainInput.value = ''; } catch (e) {}
-    try { if (mainInput && mainInput.__camInput) mainInput.__camInput.value = ''; } catch (e) {}
-}
-/* ขอสิทธิ์กล้องก่อนเปิด (อธิบาย 1 ครั้ง แล้วจำไว้ — กดอนุญาตในโมดัลคือ user-gesture เดียวกับ cam.click() ระบบถึงจะเปิดกล้องให้ใน LINE/iOS) */
-function __requestCameraAndOpen(camInput) {
-    try {
-        var seen = false;
-        try { seen = localStorage.getItem('animalCamRationaleSeen') === '1'; } catch (e) {}
-        if (seen || window.__camRationaleSeen) { try { camInput.click(); } catch (e) {} return; }
-        __showCameraPermModal(camInput);
-    } catch (e) { try { camInput.click(); } catch (e2) {} }
-}
-function __showCameraPermModal(camInput) {
-    try {
-        if (document.getElementById('__camPermModal')) { try { document.getElementById('__camPermModal').remove(); } catch (e) {} }
-        if (!document.getElementById('camPermCss')) {
-            var st = document.createElement('style');
-            st.id = 'camPermCss';
-            st.textContent = '#__camPermModal{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(20,28,60,.55);padding:18px}'
-                + '#__camPermBox{width:min(420px,100%);background:#fff;border-radius:16px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.3);text-align:left}'
-                + '#__camPermBox h3{margin:0 0 8px;font-size:17px}'
-                + '#__camPermBox p{margin:8px 0;font-size:14px;color:#39445f;line-height:1.6}'
-                + '#__camPermBox .row{display:flex;gap:8px;margin-top:14px}'
-                + '#__camPermBox button{flex:1;border:0;border-radius:10px;padding:12px;font:inherit;font-weight:700;cursor:pointer;min-height:46px}'
-                + '#__camPermAllow{background:#1c7a3d;color:#fff}'
-                + '#__camPermLater{background:#eef0f5;color:#333}';
-            (document.head || document.body).appendChild(st);
-        }
-        var ov = document.createElement('div');
-        ov.id = '__camPermModal';
-        ov.innerHTML = '<div id="__camPermBox"><h3>📷 ขออนุญาตใช้กล้อง</h3>'
-            + '<p>แอปจะใช้<b>กล้อง</b>เพื่อ<b>ถ่ายรูปเจ้าของสัตว์ / รูปสัตว์ / รูปที่เกิดเหตุ</b>แนบกับแบบสำรวจเท่านั้น ไม่มีการบันทึกวิดีโอ</p>'
-            + '<p>กด <b>“อนุญาต – เปิดกล้อง”</b> แล้วถ้าระบบถามสิทธิ์กล้องอีกครั้งให้กด <b>อนุญาต/Allow</b><br>ถ้าเผลอกดปฏิเสธ: ไปเปิดสิทธิ์ที่ ⚙️ ตั้งค่าโทรศัพท์ → แอป LINE/Chrome → สิทธิ์ → กล้อง → อนุญาต</p>'
-            + '<div class="row"><button id="__camPermAllow" type="button">อนุญาต – เปิดกล้อง</button><button id="__camPermLater" type="button">ไว้ทีหลัง</button></div></div>';
-        document.body.appendChild(ov);
-        var close = function() { try { ov.remove(); } catch (e) {} };
-        document.getElementById('__camPermLater').addEventListener('click', close);
-        ov.addEventListener('click', function(e) { if (e.target === ov) close(); });
-        document.getElementById('__camPermAllow').addEventListener('click', function() {
-            try { localStorage.setItem('animalCamRationaleSeen', '1'); } catch (e) {}
-            window.__camRationaleSeen = true;
-            close();
-            try { camInput.click(); } catch (e) {}
-        });
-    } catch (e) { try { camInput.click(); } catch (e2) {} }
-}
-/* กล้องในหน้าเว็บ (getUserMedia) — ถ่ายได้จริงแม้เปิดใน LINE ที่ตัวเลือกไฟล์ของแอปไม่ยอมเปิดกล้อง */
-function __liveCamSupported() {
-    try { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); } catch (e) { return false; }
-}
-function __stopLiveCam() {
-    try {
-        if (window.__liveCamStream) {
-            window.__liveCamStream.getTracks().forEach(function(t) { try { t.stop(); } catch (e) {} });
-            window.__liveCamStream = null;
-        }
-    } catch (e) {}
-    try { var v = document.getElementById('__liveCamVideo'); if (v) { try { v.pause(); } catch (e) {} v.srcObject = null; } } catch (e) {}
-}
-function __closeLiveCam() {
-    try { __stopLiveCam(); } catch (e) {}
-    try { var m = document.getElementById('__liveCamModal'); if (m) m.remove(); } catch (e) {}
-    try { window.__liveCamFor = null; } catch (e) {}
-}
-function __setCapturedPhoto(mainInput, file) {
-    try {
-        if (!mainInput || !file) return;
-        try { mainInput.value = ''; } catch (e) {}
-        try { if (mainInput.__camInput) mainInput.__camInput.value = ''; } catch (e) {}
-        mainInput.__capturedFile = null;
-        try {
-            var dt = new DataTransfer();
-            dt.items.add(file);
-            mainInput.files = dt.files;
-            try { mainInput.dispatchEvent(new Event('change', {bubbles: true})); } catch (e) {}
-        } catch (e) {}
-        /* captured after dispatch: change-handler clears stale capture when a new file arrives */
-        mainInput.__capturedFile = file;
-        __updatePhotoPreview(mainInput, file);
-    } catch (e) {}
-}
-function __liveCamStatus(t) {
-    try { var s = document.getElementById('__liveCamStatus'); if (s) s.textContent = t; } catch (e) {}
-}
-function __showLiveCamError(err) {
-    try {
-        __stopLiveCam();
-        var box = document.getElementById('__liveCamErr');
-        var msg = document.getElementById('__liveCamErrMsg');
-        var name = (err && err.name) || '';
-        var t = 'เปิดกล้องไม่ได้';
-        if (name === 'NotAllowedError' || name === 'SecurityError') t = 'ยังไม่ได้รับสิทธิ์กล้อง — กดไอคอน 🔒/⚙️ ที่แถบที่อยู่เว็บแล้วอนุญาตใช้กล้อง แล้วกด “ลองอีกครั้ง”';
-        else if (name === 'NotFoundError' || name === 'OverconstrainedError') t = 'ไม่พบกล้องในอุปกรณ์นี้ — ใช้วิธีเลือกไฟล์แทนได้';
-        else if (name === 'NotReadableError') t = 'กล้องถูกแอปอื่นใช้อยู่ — ปิดแอปกล้องอื่นแล้วกด “ลองอีกครั้ง”';
-        try { if (typeof __inAppBrowser === 'function' && __inAppBrowser()) t += ' (คุณกำลังเปิดในแอป LINE แนะนำกด ⋮ → เปิดในเบราว์เซอร์ Chrome/Safari)'; } catch (e) {}
-        if (msg) msg.textContent = t;
-        if (box) box.hidden = false;
-        __liveCamStatus('เปิดกล้องไม่สำเร็จ');
-    } catch (e) {}
-}
-function __startLiveCamStream(mode) {
-    try {
-        var v = document.getElementById('__liveCamVideo');
-        if (!v) return;
-        __stopLiveCam();
-        try { var eb = document.getElementById('__liveCamErr'); if (eb) eb.hidden = true; } catch (e) {}
-        __liveCamStatus('กำลังเปิดกล้อง…');
-        window.__liveCamFacing = mode;
-        var tries = [];
-        if (mode === 'environment') {
-            tries.push({video: {facingMode: {exact: 'environment'}}, audio: false});
-            tries.push({video: {facingMode: 'environment'}, audio: false});
-        } else if (mode === 'user') {
-            tries.push({video: {facingMode: {exact: 'user'}}, audio: false});
-            tries.push({video: {facingMode: 'user'}, audio: false});
-        }
-        tries.push({video: true, audio: false});
-        var i = 0;
-        function attempt() {
-            if (!document.getElementById('__liveCamVideo')) return;
-            if (i >= tries.length) { __showLiveCamError(null); return; }
-            try {
-                navigator.mediaDevices.getUserMedia(tries[i++]).then(function(stream) {
-                    if (!document.getElementById('__liveCamVideo')) {
-                        try { stream.getTracks().forEach(function(t) { try { t.stop(); } catch (e) {} }); } catch (e) {}
-                        return;
-                    }
-                    window.__liveCamStream = stream;
-                    var vv = document.getElementById('__liveCamVideo');
-                    if (!vv) return;
-                    try { vv.srcObject = stream; } catch (e) {}
-                    try { vv.muted = true; } catch (e) {}
-                    try { var p = vv.play(); if (p && p.catch) p.catch(function() {}); } catch (e) {}
-                    __liveCamStatus('เล็งกล้องแล้วกด “📸 ถ่ายรูป”');
-                }, function(err) {
-                    var n = (err && err.name) || '';
-                    if (i < tries.length && (n === 'OverconstrainedError' || n === 'ConstraintNotSatisfiedError' || n === 'NotFoundError')) attempt();
-                    else __showLiveCamError(err);
-                });
-            } catch (e) { __showLiveCamError(e); }
-        }
-        attempt();
-    } catch (e) { __showLiveCamError(e); }
-}
-function __snapLiveCam() {
-    try {
-        var v = document.getElementById('__liveCamVideo');
-        var mainInput = window.__liveCamFor;
-        if (!v || !mainInput) return;
-        if (!v.videoWidth) { __liveCamStatus('กล้องยังไม่พร้อม รอแป๊บแล้วกดถ่ายอีกครั้ง'); return; }
-        var maxSide = 1600;
-        var s = Math.min(1, maxSide / Math.max(v.videoWidth, v.videoHeight));
-        var cw = Math.max(1, Math.round(v.videoWidth * s));
-        var ch = Math.max(1, Math.round(v.videoHeight * s));
-        var c = document.createElement('canvas');
-        c.width = cw; c.height = ch;
-        var ctx = c.getContext('2d');
-        if (!ctx) { __liveCamStatus('ถ่ายไม่ได้ ลองอีกครั้ง'); return; }
-        if (window.__liveCamFacing === 'user') { ctx.translate(cw, 0); ctx.scale(-1, 1); }
-        ctx.drawImage(v, 0, 0, cw, ch);
-        __liveCamStatus('กำลังบันทึกรูป…');
-        c.toBlob(function(blob) {
-            try {
-                if (!blob) { __liveCamStatus('ถ่ายไม่ได้ ลองอีกครั้ง'); return; }
-                var file = blob;
-                try { file = new File([blob], 'camera-' + Date.now() + '.jpg', {type: 'image/jpeg'}); } catch (e) {}
-                __setCapturedPhoto(mainInput, file);
-                __closeLiveCam();
-            } catch (e) { __liveCamStatus('ถ่ายไม่ได้ ลองอีกครั้ง'); }
-        }, 'image/jpeg', 0.85);
-    } catch (e) { __liveCamStatus('ถ่ายไม่ได้ ลองอีกครั้ง'); }
-}
-function __openLiveCamera(mainInput, fallbackFn) {
-    try {
-        if (!mainInput) { try { fallbackFn(); } catch (e) {} return; }
-        if (!__liveCamSupported()) { try { fallbackFn(); } catch (e) {} return; }
-        try { __closeLiveCam(); } catch (e) {}
-        window.__liveCamFor = mainInput;
-        window.__liveCamFallback = (typeof fallbackFn === 'function') ? fallbackFn : null;
-        if (!document.getElementById('liveCamCss')) {
-            var st = document.createElement('style');
-            st.id = 'liveCamCss';
-            st.textContent = '#__liveCamModal{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:rgba(10,14,28,.78);padding:14px}'
-                + '#__liveCamBox{width:min(480px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:16px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.4);text-align:left}'
-                + '#__liveCamBox h3{margin:0 0 4px;font-size:17px}'
-                + '#__liveCamStatus{margin:4px 0 8px;font-size:13px;color:#5b6b82}'
-                + '#__liveCamVideo{width:100%;max-height:52vh;background:#000;border-radius:12px;display:block}'
-                + '#__liveCamErr{margin:8px 0 0;background:#fff4e5;border:1px solid #f0c36d;border-radius:10px;padding:10px;font-size:13px;color:#7a4a00;line-height:1.6}'
-                + '#__liveCamBox .row{display:flex;gap:8px;margin-top:12px}'
-                + '#__liveCamBox .row button{flex:1;border:0;border-radius:10px;padding:12px 6px;font:inherit;font-weight:700;cursor:pointer;min-height:48px;font-size:14px}'
-                + '#__liveCamSnap{background:#1c7a3d;color:#fff}'
-                + '#__liveCamSwitch{background:#eef0f5;color:#333}'
-                + '#__liveCamClose{background:#eef0f5;color:#333}'
-                + '#__liveCamFileRow{margin-top:8px}'
-                + '#__liveCamFile{width:100%;border:0;background:none;color:#1a5fb4;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px}';
-            (document.head || document.body).appendChild(st);
-        }
-        var ov = document.createElement('div');
-        ov.id = '__liveCamModal';
-        ov.innerHTML = '<div id="__liveCamBox"><h3>📷 ถ่ายรูป</h3>'
-            + '<p id="__liveCamStatus">กำลังเปิดกล้อง…</p>'
-            + '<video id="__liveCamVideo" autoplay playsinline muted></video>'
-            + '<div id="__liveCamErr" hidden><span id="__liveCamErrMsg"></span><div style="margin-top:6px">ถ้าใช้ไม่ได้ ให้ใช้ปุ่ม “เลือกรูปจากเครื่อง” (การ์ดสีเทา) แทนได้</div></div>'
-            + '<div class="row"><button id="__liveCamSnap" type="button">📸 ถ่ายรูป</button><button id="__liveCamSwitch" type="button">🔄 สลับกล้อง</button><button id="__liveCamClose" type="button">ปิด</button></div>'
-            + '<div id="__liveCamFileRow"><button id="__liveCamFile" type="button">ใช้วิธีเลือกไฟล์แบบเดิมแทน</button></div></div>';
-        document.body.appendChild(ov);
-        document.getElementById('__liveCamSnap').addEventListener('click', function() { try { __snapLiveCam(); } catch (e) {} });
-        document.getElementById('__liveCamSwitch').addEventListener('click', function() {
-            try { __startLiveCamStream(window.__liveCamFacing === 'user' ? 'environment' : 'user'); } catch (e) {}
-        });
-        document.getElementById('__liveCamClose').addEventListener('click', function() { try { __closeLiveCam(); } catch (e) {} });
-        document.getElementById('__liveCamFile').addEventListener('click', function() {
-            try { var fb = window.__liveCamFallback; __closeLiveCam(); if (fb) fb(); } catch (e) {}
-        });
-        __startLiveCamStream('environment');
-    } catch (e) { try { fallbackFn(); } catch (e2) {} }
-}
-function __updatePhotoPreview(mainInput, file) {
-    try {
-        if (!mainInput || !file) return;
-        var img = null;
-        if (mainInput.id === 'ownerPhoto') img = document.getElementById('ownerPhotoPreview');
-        else if (mainInput.id === 'otherPetPhoto') img = document.getElementById('otherPetPhotoPreview');
-        else if (mainInput.id === 'rabiesPhoto') img = document.getElementById('rabiesPhotoPreview');
-        else if (mainInput.classList && mainInput.classList.contains('petPhoto')) {
-            var card = mainInput.closest ? mainInput.closest('.pet-card') : null;
-            if (card) img = card.querySelector('.petPhotoPreview');
-        }
-        if (!img && mainInput.parentNode) img = mainInput.parentNode.querySelector('img.photo-preview, img');
-        if (!img) return;
-        var rd = new FileReader();
-        rd.onload = function(e) { try { img.src = e.target.result; img.hidden = false; img.style.display = 'block'; } catch (e2) {} };
-        rd.onerror = function() {};
-        rd.readAsDataURL(file);
-    } catch (e) {}
-}
 function enableCameraOption(mainInput, labels) {
     try {
         if (!mainInput || mainInput.__camWired) return;
@@ -3047,40 +2799,22 @@ function enableCameraOption(mainInput, labels) {
         wrap.insertBefore(cam, wrap.firstChild);
         mainInput.parentNode.insertBefore(wrap, mainInput.nextSibling);
         var btns = wrap.querySelectorAll('button.pick-card');
-        btns[0].addEventListener('click', function() { try { __openLiveCamera(mainInput, function() { try { __requestCameraAndOpen(cam); } catch (e0) { try { cam.click(); } catch (e2) {} } }); } catch (e) { try { cam.click(); } catch (e2) {} } });
+        btns[0].addEventListener('click', function() { try { cam.click(); } catch (e) {} });
         btns[1].addEventListener('click', function() { try { mainInput.click(); } catch (e) {} });
-        // ผูก 2 ช่องเข้าด้วยกัน — อ่านไฟล์จากช่องไหนก็ได้ (ไม่พึ่ง DataTransfer ที่พังใน LINE/iOS)
-        mainInput.__camInput = cam;
-        cam.__mainInput = mainInput;
-        // เลือกแกลเลอรีแล้ว ล้างไฟล์กล้องเก่าทิ้ง (กันไฟล์ค้างซ้อน)
-        mainInput.addEventListener('change', function() {
-            try { if (mainInput.files && mainInput.files[0] && cam.value) cam.value = ''; } catch (e) {}
-            try { if (mainInput.files && mainInput.files[0]) mainInput.__capturedFile = null; } catch (e) {}
-        });
         cam.addEventListener('change', function() {
             var f = cam.files && cam.files[0];
             if (!f) return;
-            try { mainInput.__capturedFile = null; } catch (e) {}
-            try {
-                if (!f.type || (f.type.indexOf('image/') === 0)) {}
-                else { alert('กรุณาเลือกไฟล์รูปภาพเท่านั้น'); try { cam.value = ''; } catch (e) {} return; }
-            } catch (e) {}
-            // พยายามคัดลอกเข้าช่องหลัก (Chrome/Android ทำได้) — ทำไม่ได้ก็ไม่เป็นไร ใช้ไฟล์ในช่องกล้องตรงๆ
-            var copied = false;
             try {
                 var dt = new DataTransfer();
                 dt.items.add(f);
                 mainInput.files = dt.files;
-                copied = true;
-            } catch (e) { copied = false; }
-            if (copied) {
-                try { mainInput.dispatchEvent(new Event('change', {bubbles: true})); } catch (e) {}
-                try { cam.value = ''; } catch (e) {}
-            } else {
-                // iOS/LINE fallback: เก็บไฟล์ไว้ในช่องกล้อง ล้างช่องหลักกันไฟล์เก่าค้าง แล้วอัปพรีวิวเอง
-                try { mainInput.value = ''; } catch (e) {}
-                __updatePhotoPreview(mainInput, f);
+            } catch (e) {
+                alert('เครื่องนี้ส่งรูปจากกล้องไม่ได้ กรุณาใช้การ์ด “เลือกรูปจากเครื่อง” แทน');
+                cam.value = '';
+                return;
             }
+            try { mainInput.dispatchEvent(new Event('change', {bubbles: true})); } catch (e) {}
+            cam.value = '';
         });
         try {
             var ps = mainInput.parentNode.querySelectorAll('p.house-map-help');
@@ -3122,7 +2856,7 @@ function refreshOwnerPhotoMode() {
     if (mode === 'old') {
         ownerPhoto.required = false;
         ownerPhoto.style.display = 'none';
-        try { if (typeof __clearPhotoInputs === 'function') __clearPhotoInputs(ownerPhoto); else ownerPhoto.value = ''; } catch (e) { try { ownerPhoto.value = ''; } catch (e2) {} }
+        ownerPhoto.value = '';
     } else {
         ownerPhoto.required = true;
         ownerPhoto.style.display = '';
@@ -3134,7 +2868,7 @@ document.addEventListener('change', function(e) {
         var card = e.target.closest('.pet-card');
         if (!card) return;
         var fileInput = card.querySelector('.petPhoto');
-        if (e.target.value === 'old') { if (fileInput) { try { if (typeof __clearPhotoInputs === 'function') __clearPhotoInputs(fileInput); else fileInput.value = ''; } catch (e2) {} fileInput.style.display = 'none'; fileInput.required = false; } }
+        if (e.target.value === 'old') { if (fileInput) { fileInput.value = ''; fileInput.style.display = 'none'; fileInput.required = false; } }
         else { if (fileInput) { fileInput.style.display = ''; fileInput.required = true; } }
     }
 });
@@ -3149,7 +2883,7 @@ function refreshPetPhotoModes() {
         if (!hasOld) { fileInput.style.display = ''; return; }
         var sel = card.querySelector('.petPhotoMode:checked');
         var mode = sel ? sel.value : 'old';
-        if (mode === 'old') { try { if (typeof __clearPhotoInputs === 'function') __clearPhotoInputs(fileInput); else fileInput.value = ''; } catch (e) {} fileInput.style.display = 'none'; }
+        if (mode === 'old') { fileInput.value = ''; fileInput.style.display = 'none'; }
         else { fileInput.style.display = ''; }
     });
 }
@@ -3385,12 +3119,13 @@ document
         }
         if (__isEditPhoto && __ownerMode === 'old') {
             // ใช้รูปเดิม ไม่ต้องตรวจไฟล์
-        } else if (!__hasPhoto(ownerPhoto)) {
+        } else if (!ownerPhoto.files.length) {
 
             alert(
                 __isEditPhoto ? 'เลือกอัปโหลดรูปใหม่แล้ว กรุณาเลือกไฟล์รูปเจ้าของ' : 'กรุณาอัปโหลดรูปโปรไฟล์เจ้าของสัตว์เลี้ยง'
             );
 
+            ownerPhoto.focus();
             return;
         }
 
@@ -3442,12 +3177,13 @@ document
                 const __oldPetPhoto = window.__surveyEdit && window.__surveyEdit.existingPhotos && window.__surveyEdit.existingPhotos.pets && window.__surveyEdit.existingPhotos.pets[i];
                 if (__oldPetPhoto && __petMode === 'old') {
                     // ใช้รูปเดิม ไม่ต้องตรวจไฟล์
-                } else if (!__hasPhoto(photo)) {
+                } else if (!photo.files.length) {
 
                     alert(
                         (__oldPetPhoto ? 'สัตว์ตัวที่ ' + (i + 1) + ' เลือกอัปใหม่แล้ว กรุณาเลือกไฟล์รูปภาพ' : 'สัตว์ตัวที่ ' + (i + 1) + ' : กรุณาอัปโหลดรูปภาพ')
                     );
 
+                    photo.focus();
                     return;
                 }
 
@@ -3722,12 +3458,11 @@ document
         =============================== */
 
         var __ownerModeSend = (typeof getOwnerPhotoMode === 'function' && window.__surveyEdit) ? getOwnerPhotoMode() : 'new';
-        var __ownerFile = __pickPhotoFile(ownerPhoto);
         const ownerBase64 =
             (__ownerModeSend === 'old') ? '' :
-            (__ownerFile ?
+            (ownerPhoto.files[0] ?
             await compressImage(
-                __ownerFile,
+                ownerPhoto.files[0],
                 1024,
                 0.8
             ) : '');
@@ -3757,8 +3492,12 @@ document
                 pets[i].useOldPhoto = true;
                 continue;
             }
-            var __petInput = petCards[i].querySelector('.petPhoto');
-            const file = __pickPhotoFile(__petInput);
+            const file =
+                petCards[i]
+                .querySelector(
+                    '.petPhoto'
+                )
+                .files[0];
 
             if (file) {
 
@@ -3777,7 +3516,7 @@ document
                 pets[0].petPhotoBase64 = '';
                 pets[0].useOldPhoto = true;
             } else {
-                var __opf = __pickPhotoFile(document.getElementById('otherPetPhoto'));
+                var __opf = document.getElementById('otherPetPhoto').files[0];
                 if (__opf) {
                     pets[0].petPhotoBase64 = await compressImage(__opf);
                 }
@@ -5093,7 +4832,7 @@ function previewRabiesPhoto() {
         var inp = document.getElementById('rabiesPhoto');
         var img = document.getElementById('rabiesPhotoPreview');
         if (!inp || !img) return;
-        var f = (typeof __pickPhotoFile === 'function') ? __pickPhotoFile(inp) : (inp.files && inp.files[0]);
+        var f = inp.files && inp.files[0];
         if (!f) { img.hidden = true; img.removeAttribute('src'); return; }
         var rd = new FileReader();
         rd.onload = function(e) { img.src = e.target.result; img.hidden = false; };
@@ -5132,8 +4871,7 @@ async function submitRabies() {
     /* รูปถ่าย (บีบอัดก่อนส่ง ไม่เก็บลงเครื่อง) */
     var photoBase64 = '';
     try {
-        var __rabInp = document.getElementById('rabiesPhoto');
-        var photoFile = (typeof __pickPhotoFile === 'function') ? __pickPhotoFile(__rabInp) : (__rabInp.files && __rabInp.files[0]);
+        var photoFile = document.getElementById('rabiesPhoto').files[0];
         if (photoFile) {
             rabiesMsg('กำลังบีบอัดรูป…');
             photoBase64 = await compressImage(photoFile, 800, 0.7) || '';
@@ -5261,9 +4999,7 @@ function resetSurveyFormForNew() {
     if (f) f.reset();
     var pl = document.getElementById('petList');
     if (pl) pl.innerHTML = '';
-    try{ var __op=document.getElementById('otherPetPhoto'); if(__op){ if (typeof __clearPhotoInputs==='function') __clearPhotoInputs(__op); else __op.value=''; __op.style.display=''; } var __opp=document.getElementById('otherPetPhotoPreview'); if(__opp){__opp.src='';__opp.style.display='none';} var __opc=document.getElementById('otherPetPhotoChoice'); if(__opc)__opc.hidden=true; }catch(__e){}
-    try{ var __ow=document.getElementById('ownerPhoto'); if(__ow){ if (typeof __clearPhotoInputs==='function') __clearPhotoInputs(__ow); else __ow.value=''; } }catch(__e){}
-    try{ var __rb=document.getElementById('rabiesPhoto'); if(__rb){ if (typeof __clearPhotoInputs==='function') __clearPhotoInputs(__rb); else __rb.value=''; } var __rbi=document.getElementById('rabiesPhotoPreview'); if(__rbi){__rbi.hidden=true;__rbi.removeAttribute('src');} }catch(__e){}
+    try{ var __op=document.getElementById('otherPetPhoto'); if(__op){__op.value='';__op.style.display='';} var __opp=document.getElementById('otherPetPhotoPreview'); if(__opp){__opp.src='';__opp.style.display='none';} var __opc=document.getElementById('otherPetPhotoChoice'); if(__opc)__opc.hidden=true; }catch(__e){}
     try { if (typeof setPreview === 'function') setPreview(document.getElementById('ownerPhotoPreview'), ''); } catch (e) {}
     var __hl1 = document.getElementById('houseLat'); if (__hl1) __hl1.value = '';
     var __hl2 = document.getElementById('houseLng'); if (__hl2) __hl2.value = '';
@@ -5373,8 +5109,8 @@ function __showInAppBanner() {
         if (document.getElementById('__inappWarn')) return;
         var bar = document.createElement('div');
         bar.id = '__inappWarn';
-        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#e8f5e9;border-bottom:2px solid #43a047;padding:10px 12px;font-size:14px;color:#1b5e20;text-align:left;';
-        bar.innerHTML = '📷 เปิดใน LINE ก็ถ่ายรูปได้ — กดการ์ดเขียว <b>“ถ่ายรูปด้วยกล้อง”</b> เพื่อเปิดกล้อง / การ์ดเทาเพื่อเลือกจากคลังภาพ<br>ถ้ากดแล้วกล้องไม่ขึ้น ให้กด ⋯ มุมจอ → “เปิดในเบราว์เซอร์” แล้วลองใหม่ '
+        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#fff7e6;border-bottom:2px solid #e3a72f;padding:10px 12px;font-size:14px;color:#5b4a00;text-align:left;';
+        bar.innerHTML = '⚠️ เปิดในแอปแชท (เช่น LINE) จะ<b>ถ่ายรูปไม่ได้</b> — เลือกได้แต่คลังภาพ<br>กด ⋯ มุมจอ → “เปิดในเบราว์เซอร์” หรือก๊อปลิงก์ไปเปิดใน Chrome '
             + '<button id="__inappCopy" style="margin:0 6px;padding:4px 10px;font-size:13px;">📋 ก๊อปลิงก์</button>'
             + '<button id="__inappX" style="padding:4px 10px;font-size:13px;">✕</button>'
             + '<span id="__inappMsg" style="margin-left:6px;color:#1a7a1a;"></span>';
