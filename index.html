@@ -885,14 +885,16 @@ button { min-height: 42px; touch-action: manipulation; }
 
 <div id="otherAnimalBox" style="display:none">
 
+<div id="otherAnimalTypeWrap">
 <label>ระบุชนิดสัตว์</label>
 
 <input
     type="text"
     id="otherAnimalType"
     placeholder="เช่น กระต่าย, เต่า">
+</div>
 
-<label>ระบุจำนวน</label>
+<label id="otherAnimalQtyLabel">ระบุจำนวน <span class="req-star">*</span></label>
 
 <input
     type="number"
@@ -901,7 +903,7 @@ button { min-height: 42px; touch-action: manipulation; }
 
 
  <div id="otherPetPhotoWrap" style="margin-top:10px">
- <label>รูปภาพสัตว์เลี้ยง <span style="color:#5d6785;font-weight:400">(มีหรือไม่มีก็ได้ — ไม่บังคับ)</span></label>
+ <label>รูปภาพสัตว์เลี้ยง <span style="color:#5d6785;font-weight:400">(อัปแค่ 1 รูปพอ — มีหรือไม่มีก็ได้ ไม่บังคับ)</span></label>
  <img id="otherPetPhotoPreview" class="photo-preview" alt="preview">
  <div id="otherPetPhotoChoice" class="photo-mode-box" hidden>
  <div class="pm-title">📷 รูปสัตว์อื่นๆ</div>
@@ -909,7 +911,7 @@ button { min-height: 42px; touch-action: manipulation; }
  <label class="pm-opt"><input type="radio" name="otherPetPhotoMode" value="new"> อัปโหลดรูปใหม่</label>
  </div>
  <input type="file" id="otherPetPhoto" accept="image/*">
- <p class="house-map-help" style="margin:6px 0 0">📷 กดปุ่ม “ถ่ายรูป” เพื่อเปิดกล้องทันที หรือใช้ช่องด้านล่างเพื่อเลือกจากคลังภาพ (ไม่บังคับ — ต่างจากสุนัข/แมวมีเจ้าของที่ต้องมีรูป)</p>
+ <p class="house-map-help" style="margin:6px 0 0">📷 กดปุ่ม “ถ่ายรูป” เพื่อเปิดกล้องทันที หรือใช้ช่องด้านล่างเพื่อเลือกจากคลังภาพ (อัปแค่ 1 รูปพอ ไม่บังคับ — ต่างจากสุนัข/แมวมีเจ้าของที่ต้องมีรูปต่อตัว)</p>
  </div>
  </div>
 
@@ -1442,7 +1444,7 @@ document.getElementById('recorderRole').addEventListener('change', function() {
 ===================================================== */
 
 const GAS_URL =
-"https://script.google.com/macros/s/AKfycbxk-TXuXMO8UWC-XFdQpF3XYTosk6ViR8DvTvxoWONYOIzl9h9lpeucSunaMcZ8aZKy/exec";
+"https://script.google.com/macros/s/AKfycbxVVTlmRwGQKXAdEHFyZpUkm2EmNxtfB_Yi0vsHqOM6gF1LHxrQ3Ik95_Yfu-aufFJy/exec";
 
 /* =====================================================
    รายชื่อชุมชน
@@ -2632,50 +2634,64 @@ animalType.addEventListener(
                 'petQtyBox'
             );
 
-        if (type === 'อื่นๆโปรดระบุ') {
+        const __qtyOnlyTypes = ['โค','เป็ด','ไก่','สุกร','นก','แพะ','ม้า'];
+        const __isQtyOnly = __qtyOnlyTypes.indexOf(type) !== -1;
+        const otherTypeWrap = document.getElementById('otherAnimalTypeWrap');
+        const otherQtyLabel = document.getElementById('otherAnimalQtyLabel');
 
-            otherBox.style.display =
-                'block';
+        if (type === 'อื่นๆโปรดระบุ' || __isQtyOnly) {
 
-            otherType.required = true;
+            otherBox.style.display = 'block';
             otherQty.required = true;
 
             petQty.value = 0;
             petList.innerHTML = '';
+            petList.style.display = 'none';
+            petQtyBox.style.display = 'none';
 
-            petQtyBox.style.display =
-                'none';
+            if (type === 'อื่นๆโปรดระบุ') {
+                if (otherTypeWrap) otherTypeWrap.style.display = '';
+                otherType.required = true;
+                if (otherQtyLabel) otherQtyLabel.innerHTML = 'ระบุจำนวน <span class="req-star">*</span>';
+            } else {
+                if (otherTypeWrap) otherTypeWrap.style.display = 'none';
+                otherType.required = false;
+                otherType.value = type;
+                if (otherQtyLabel) otherQtyLabel.innerHTML = 'จำนวน' + type + ' <span class="req-star">*</span>';
+            }
 
         } else if (type === 'ไม่มี' || !type) {
 
-            otherBox.style.display =
-                'none';
+            otherBox.style.display = 'none';
 
             otherType.required = false;
             otherQty.required = false;
 
             otherType.value = '';
             otherQty.value = '';
+            if (otherTypeWrap) otherTypeWrap.style.display = '';
+            if (otherQtyLabel) otherQtyLabel.innerHTML = 'ระบุจำนวน <span class="req-star">*</span>';
 
             petQty.value = 0;
             petList.innerHTML = '';
+            petList.style.display = 'none';
 
-            petQtyBox.style.display =
-                'none';
+            petQtyBox.style.display = 'none';
 
         } else {
 
-            otherBox.style.display =
-                'none';
+            otherBox.style.display = 'none';
 
             otherType.required = false;
             otherQty.required = false;
 
             otherType.value = '';
             otherQty.value = '';
+            if (otherTypeWrap) otherTypeWrap.style.display = '';
+            if (otherQtyLabel) otherQtyLabel.innerHTML = 'ระบุจำนวน <span class="req-star">*</span>';
 
-            petQtyBox.style.display =
-                'block';
+            petList.style.display = '';
+            petQtyBox.style.display = 'block';
         }
     }
 );
@@ -3338,6 +3354,23 @@ document
                     }
                 }
             }
+        } else if (type === 'อื่นๆโปรดระบุ' || ['โค','เป็ด','ไก่','สุกร','นก','แพะ','ม้า'].indexOf(type) !== -1) {
+            // สัตว์กลุ่มจำนวนรวม (โค/เป็ด/ไก่/สุกร/นก/แพะ/ม้า/อื่นๆ): กรอกแค่จำนวน + รูป 1 รูป (รูปไม่บังคับ) ไม่มีการ์ดรายตัว
+            var __qtyEl = document.getElementById('otherAnimalQty');
+            var __qtyVal = parseInt((__qtyEl && __qtyEl.value) || '0', 10);
+            if (!__qtyVal || __qtyVal < 1) {
+                alert('กรุณากรอกจำนวน' + (type === 'อื่นๆโปรดระบุ' ? 'สัตว์' : type));
+                if (__qtyEl) __qtyEl.focus();
+                return;
+            }
+            if (type === 'อื่นๆโปรดระบุ') {
+                var __otypeVal = ((document.getElementById('otherAnimalType') || {}).value || '').trim();
+                if (!__otypeVal) {
+                    alert('กรุณาระบุชนิดสัตว์');
+                    document.getElementById('otherAnimalType').focus();
+                    return;
+                }
+            }
         } else if (type && type !== 'ไม่มี' && type !== 'อื่นๆโปรดระบุ') {
             // สัตว์อื่น (โค/เป็ด/ไก่/สุกร/นก/แพะ/ม้า): ไม่บังคับชื่อ/อายุ/รูป — มีหรือไม่มีการ์ดก็บันทึกได้
             // ตรวจแค่ความสอดคล้อง: ถ้าเลือก "เคยฉีดวัคซีน/ฉีดยาคุม" แล้วต้องกรอกข้อมูลให้ครบ
@@ -3518,12 +3551,13 @@ document
             }
         );
         /* ===============================
-           สัตว์อื่นๆ: แนบเป็น 1 รายการ (รูปไม่บังคับ)
+           สัตว์อื่นๆ / สัตว์กลุ่มจำนวนรวม: แนบเป็น 1 รายการ (รูปไม่บังคับ)
         =============================== */
-        if (type === 'อื่นๆโปรดระบุ') {
+        if (type === 'อื่นๆโปรดระบุ' || ['โค','เป็ด','ไก่','สุกร','นก','แพะ','ม้า'].indexOf(type) !== -1) {
+            if (type !== 'อื่นๆโปรดระบุ') pets = [];
             pets.push({
                 no: 1,
-                name: (document.getElementById('otherAnimalType').value || '').trim(),
+                name: type === 'อื่นๆโปรดระบุ' ? (document.getElementById('otherAnimalType').value || '').trim() : type,
                 gender: '', ageYear: '', ageMonth: '', color: '',
                 sterilization: '', contraceptiveDate: '', contraceptiveVet: '',
                 rabies: '', rabiesDate: '', rabiesVet: '',
@@ -3586,7 +3620,7 @@ document
         }
 
         /* รูปสัตว์อื่นๆ (ไม่บังคับ — ไม่มีไฟล์ก็ส่งว่างได้) */
-        if (type === 'อื่นๆโปรดระบุ' && pets.length) {
+        if ((type === 'อื่นๆโปรดระบุ' || ['โค','เป็ด','ไก่','สุกร','นก','แพะ','ม้า'].indexOf(type) !== -1) && pets.length) {
             var __opmEl = window.__surveyEdit ? document.querySelector('input[name="otherPetPhotoMode"]:checked') : null;
             var __opm = __opmEl ? __opmEl.value : 'new';
             if (__opm === 'old') {
@@ -5271,8 +5305,8 @@ function offerDraftRestore(center) {
         setSelectValue(document.getElementById('communitySelect'), d.community);
         setSelectValue(document.getElementById('animalType'), d.animalType);
         document.getElementById('animalType').dispatchEvent(new Event('change'));
-        document.getElementById('otherAnimalType').value = d.otherAnimalType || '';
-        document.getElementById('otherAnimalQty').value = d.otherAnimalQty || '';
+        document.getElementById('otherAnimalType').value = d.otherAnimalType || ((['โค','เป็ด','ไก่','สุกร','นก','แพะ','ม้า'].indexOf(d.animalType || '') !== -1) ? d.animalType : '');
+        document.getElementById('otherAnimalQty').value = d.otherAnimalQty || ((['โค','เป็ด','ไก่','สุกร','นก','แพะ','ม้า','อื่นๆโปรดระบุ'].indexOf(d.animalType || '') !== -1 && d.pets && d.pets.length) ? d.pets.length : '');
         var nPets = Math.max(0, Math.min(100, parseInt(d.petQty || '0', 10) || 0));
         if (d.animalType === 'ไม่มี') nPets = 0;
         if (!nPets && d.pets && d.pets.length) nPets = Math.min(100, d.pets.length);
@@ -5382,8 +5416,8 @@ function fillSurveyForm(rec) {
     setSelectValue(document.getElementById('communitySelect'), rec.community);
     setSelectValue(document.getElementById('animalType'), rec.animalType);
     document.getElementById('animalType').dispatchEvent(new Event('change'));
-    document.getElementById('otherAnimalType').value = rec.otherAnimalType || '';
-    document.getElementById('otherAnimalQty').value = rec.otherAnimalQty || '';
+    document.getElementById('otherAnimalType').value = rec.otherAnimalType || ((['โค','เป็ด','ไก่','สุกร','นก','แพะ','ม้า'].indexOf(rec.animalType || '') !== -1) ? rec.animalType : '');
+    document.getElementById('otherAnimalQty').value = rec.otherAnimalQty || ((['โค','เป็ด','ไก่','สุกร','นก','แพะ','ม้า','อื่นๆโปรดระบุ'].indexOf(rec.animalType || '') !== -1 && rec.pets && rec.pets.length) ? rec.pets.length : '');
     const pets = rec.pets || [];
     petQty.value = pets.length;
     petQty.dispatchEvent(new Event('input'));
