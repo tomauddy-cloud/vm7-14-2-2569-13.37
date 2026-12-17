@@ -903,15 +903,15 @@ button { min-height: 42px; touch-action: manipulation; }
 
 
  <div id="otherPetPhotoWrap" style="margin-top:10px">
- <label>รูปภาพสัตว์เลี้ยง <span style="color:#5d6785;font-weight:400">(อัปแค่ 1 รูปพอ — มีหรือไม่มีก็ได้ ไม่บังคับ)</span></label>
+ <label>รูปภาพสัตว์เลี้ยง <span style="color:#5d6785;font-weight:400">(อัปแค่ 1 รูปพอ)</span> <span class="req-star">*</span></label>
  <img id="otherPetPhotoPreview" class="photo-preview" alt="preview">
  <div id="otherPetPhotoChoice" class="photo-mode-box" hidden>
  <div class="pm-title">📷 รูปสัตว์อื่นๆ</div>
  <label class="pm-opt"><input type="radio" name="otherPetPhotoMode" value="old" checked> ใช้รูปเดิม</label>
  <label class="pm-opt"><input type="radio" name="otherPetPhotoMode" value="new"> อัปโหลดรูปใหม่</label>
  </div>
- <input type="file" id="otherPetPhoto" accept="image/*">
- <p class="house-map-help" style="margin:6px 0 0">📷 กดปุ่ม “ถ่ายรูป” เพื่อเปิดกล้องทันที หรือใช้ช่องด้านล่างเพื่อเลือกจากคลังภาพ (อัปแค่ 1 รูปพอ ไม่บังคับ — ต่างจากสุนัข/แมวมีเจ้าของที่ต้องมีรูปต่อตัว)</p>
+ <input type="file" id="otherPetPhoto" accept="image/*" required>
+ <p class="house-map-help" style="margin:6px 0 0">📷 กดปุ่ม “ถ่ายรูป” เพื่อเปิดกล้องทันที หรือใช้ช่องด้านล่างเพื่อเลือกจากคลังภาพ (อัปแค่ 1 รูปพอ — ต่างจากสุนัข/แมวมีเจ้าของที่ต้องมีรูปต่อตัว)</p>
  </div>
  </div>
 
@@ -2713,7 +2713,7 @@ animalType.addEventListener(
       var fi = document.getElementById('otherPetPhoto');
       if(!fi) return;
       if(mode === 'old'){ fi.value=''; fi.style.display='none'; fi.required=false; }
-      else { fi.style.display=''; fi.required=false; }
+      else { fi.style.display=''; fi.required=true; }
     }
   });
 })();
@@ -2723,10 +2723,10 @@ function refreshOtherPetPhotoMode(){
   if(!box || !inp) return;
   var hasOld = !!(window.__surveyEdit && window.__surveyEdit.existingPhotos && window.__surveyEdit.existingPhotos.pets && window.__surveyEdit.existingPhotos.pets[0]);
   box.hidden = !hasOld;
-  if(!hasOld){ inp.style.display=''; return; }
+  if(!hasOld){ inp.style.display=''; inp.required=true; return; }
   var sel = document.querySelector('input[name="otherPetPhotoMode"]:checked');
   var mode = sel ? sel.value : 'old';
-  if(mode === 'old'){ inp.value=''; inp.style.display='none'; } else { inp.style.display=''; }
+  if(mode === 'old'){ inp.value=''; inp.style.display='none'; inp.required=false; } else { inp.style.display=''; inp.required=true; }
 }
 
 
@@ -3355,7 +3355,7 @@ document
                 }
             }
         } else if (type === 'อื่นๆโปรดระบุ' || ['โค','เป็ด','ไก่','สุกร','นก','แพะ','ม้า'].indexOf(type) !== -1) {
-            // สัตว์กลุ่มจำนวนรวม (โค/เป็ด/ไก่/สุกร/นก/แพะ/ม้า/อื่นๆ): กรอกแค่จำนวน + รูป 1 รูป (รูปไม่บังคับ) ไม่มีการ์ดรายตัว
+            // สัตว์กลุ่มจำนวนรวม (โค/เป็ด/ไก่/สุกร/นก/แพะ/ม้า/อื่นๆ): กรอกแค่จำนวน + รูป 1 รูป (รูปบังคับ 1 รูป) ไม่มีการ์ดรายตัว
             var __qtyEl = document.getElementById('otherAnimalQty');
             var __qtyVal = parseInt((__qtyEl && __qtyEl.value) || '0', 10);
             if (!__qtyVal || __qtyVal < 1) {
@@ -3551,7 +3551,7 @@ document
             }
         );
         /* ===============================
-           สัตว์อื่นๆ / สัตว์กลุ่มจำนวนรวม: แนบเป็น 1 รายการ (รูปไม่บังคับ)
+           สัตว์อื่นๆ / สัตว์กลุ่มจำนวนรวม: แนบเป็น 1 รายการ (รูปบังคับ 1 รูป ตรวจก่อนหน้านี้แล้ว)
         =============================== */
         if (type === 'อื่นๆโปรดระบุ' || ['โค','เป็ด','ไก่','สุกร','นก','แพะ','ม้า'].indexOf(type) !== -1) {
             if (type !== 'อื่นๆโปรดระบุ') pets = [];
@@ -3619,10 +3619,18 @@ document
             }
         }
 
-        /* รูปสัตว์อื่นๆ (ไม่บังคับ — ไม่มีไฟล์ก็ส่งว่างได้) */
+        /* รูปสัตว์อื่นๆ/สัตว์กลุ่มจำนวนรวม (บังคับอัป 1 รูป — โหมดแก้ไขใช้รูปเดิมได้ถ้ามีรูปเดิมอยู่) */
         if ((type === 'อื่นๆโปรดระบุ' || ['โค','เป็ด','ไก่','สุกร','นก','แพะ','ม้า'].indexOf(type) !== -1) && pets.length) {
             var __opmEl = window.__surveyEdit ? document.querySelector('input[name="otherPetPhotoMode"]:checked') : null;
             var __opm = __opmEl ? __opmEl.value : 'new';
+            var __opfElReq = document.getElementById('otherPetPhoto');
+            var __hasOldPhotoReq = !!(window.__surveyEdit && window.__surveyEdit.existingPhotos && window.__surveyEdit.existingPhotos.pets && window.__surveyEdit.existingPhotos.pets[0]);
+            var __hasNewPhotoReq = !!(__opfElReq && __opfElReq.files && __opfElReq.files[0]);
+            if (!((__opm === 'old' && __hasOldPhotoReq) || __hasNewPhotoReq)) {
+                alert('กรุณาอัปโหลดรูปสัตว์ 1 รูป (อัปแค่ 1 รูปพอ)');
+                try { if (__opfElReq) { __opfElReq.scrollIntoView({block: 'center'}); __opfElReq.focus(); } } catch (e) {}
+                return;
+            }
             if (__opm === 'old') {
                 pets[0].petPhotoBase64 = '';
                 pets[0].useOldPhoto = true;
